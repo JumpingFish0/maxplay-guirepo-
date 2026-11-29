@@ -1,6 +1,7 @@
 import http from "node:http";
 import { Readable } from "node:stream";
 import { handleRequest } from "./addon.mjs";
+import { handleMaxPlay } from "./maxplay-web.mjs";
 
 const PORT = Number(process.env.PORT || 7000);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -13,7 +14,7 @@ const server = http.createServer(async (req, res) => {
       method: req.method,
       headers: req.headers
     });
-    const webRes = await handleRequest(webReq);
+    const webRes = await handleMaxPlay(webReq) || await handleRequest(webReq);
     const outHeaders = {};
     webRes.headers.forEach((v, k) => {
       outHeaders[k] = v;
