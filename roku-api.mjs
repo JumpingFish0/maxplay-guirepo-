@@ -12,10 +12,48 @@ function mint(c){const body=Buffer.from(JSON.stringify({sub:c.sub,exp:Math.min(c
 function token(t){if(typeof t!=="string")return null;const [body,sig,extra]=t.split(".");if(extra!==undefined)return null;const c=verify("session",body,sig);return c&&typeof c.sub==="string"&&c.exp>now()?c:null}
 function https(v){try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password?u.href:""}catch{return ""}}
 function safeId(v){return typeof v==="string"&&/^[A-Za-z0-9_.:@+-]{1,300}$/.test(v)&&!v.includes("..")}
-async function getJson(url){const r=await fetch(url,{headers:{Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("Fonte respondeu HTTP "+r.status);const text=await r.text();if(text.length>6000000)throw Error("Resposta excede o limite.");try{return JSON.parse(text)}catch{throw Error("Fonte não retornou JSON.")}}
+async function getJson(url,metadata=false){
+ let u=new URL(url),seen=new Set();const signal=AbortSignal.timeout(12000);
+ for(let i=0;i<5;i++){
+  if(metadata&&(u.protocol!=="https:"||u.username||u.password||u.port||!["v3-cinemeta.strem.io","cinemeta-catalogs.strem.io"].includes(u.hostname)))throw Error("Redirecionamento de catálogo inválido.");
+  if(seen.has(u.href))throw Error("Redirecionamento circular.");seen.add(u.href);
+  const r=await fetch(u,{headers:{Accept:"application/json"},redirect:metadata?"manual":"error",signal});
+  if(metadata&&[301,302,303,307,308].includes(r.status)){const l=r.headers.get("location");await r.body?.cancel();if(!l)throw Error("Catálogo sem destino.");u=new URL(l,u);continue;}
+  if(!r.ok){await r.body?.cancel();throw Error("Fonte respondeu HTTP "+r.status);}
+  const text=await r.text();if(text.length>6000000)throw Error("Resposta excede o limite.");try{return JSON.parse(text)}catch{throw Error("Fonte não retornou JSON.")}
+ }throw Error("Limite de redirecionamentos.");
+}
 let memo;
 async function manifest(){const url=https(process.env.MAXPLAY_ROKU_ADDON);if(!url)throw Error("Fonte Roku não configurada.");if(memo&&memo.url===url&&memo.exp>now())return memo;const m=await getJson(url);if(!m||!Array.isArray(m.resources))throw Error("Manifesto inválido.");const base=new URL(url);base.pathname=base.pathname.replace(/\/manifest\.json$/,"/");base.search="";base.hash="";memo={url,base,m,exp:now()+300};return memo}
-function movies(m){return (m.catalogs||[]).filter(c=>c.type==="movie"&&safeId(c.id)&&!(c.extra||[]).some(x=>x.isRequired&&x.name!=="genre"))}
+const genrePt={"Action":"Ação","Adventure":"Aventura","Animation":"Animação","Comedy":"Comédia","Crime":"Crime","Documentary":"Documentários","Drama":"Drama","Family":"Família","Fantasy":"Fantasia","Horror":"Terror","Mystery":"Mistério","Romance":"Romance","Sci-Fi":"Ficção científica","Thriller":"Suspense","War":"Guerra","Western":"Faroeste","History":"História","Biography":"Biografia","Sport":"Esportes"};
+function movieCategories(m,source){
+ const out=[];
+ for(const c of Array.isArray(m.catalogs)?m.catalogs:[]){
+  if(!c||c.type!=="movie"||!safeId(c.id))continue;
+  let required=false,search=false,searchRequired=false,skip=false,genres=[],genreRequired=false;
+  for(const e of Array.isArray(c.extra)?c.extra:[]){
+   if(!e)continue;
+   if(e.name==="search"){search=true;searchRequired=!!e.isRequired;}
+   else if(e.name==="skip")skip=true;
+   else if(e.name==="genre"){genres=Array.isArray(e.options)?e.options.filter(g=>typeof g==="string"):[];genreRequired=!!e.isRequired;}
+   else if(e.isRequired)required=true;
+  }
+  if(required)continue;
+  const base={id:c.id,name:String(c.name??c.id),source,search,skip,searchRequired,genre:""};
+  if(!genreRequired)out.push(base);
+  for(const genre of genres.slice(0,30)){
+   const prefix=source==="metadata"&&c.id==="year"?"Lançamentos ":source==="metadata"&&c.id==="top"?"":base.name+" · ";
+   out.push({...base,genre,name:prefix+(genrePt[genre]??genre)});
+  }
+ }
+ return out;
+}
+function cinemaCategories(){
+ const y=Number(new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"America/Sao_Paulo"}).format(new Date()));
+ const genres=["Action","Adventure","Animation","Comedy","Crime","Documentary","Drama","Family","Fantasy","Horror","Mystery","Romance","Sci-Fi","Thriller","War","Western"];
+ return {catalogs:[{type:"movie",id:"top",name:"Destaques",extra:[{name:"skip"},{name:"search"},{name:"genre",options:genres}]},{type:"movie",id:"year",name:"Lançamentos",extra:[{name:"genre",options:[y,y-1,y-2].map(String),isRequired:true},{name:"skip"}]}]};
+}
+function movies(m){const own=movieCategories(m,"addon");return own.length?own:movieCategories(cinemaCategories(),"metadata");}
 function item(x){return {id:String(x.id||""),name:String(x.name||x.title||""),poster:https(x.poster),kind:"movie"}}
 function format(s){const url=https(s.url);if(!url)return "";const ext=new URL(url).pathname.toLowerCase();const mime=String(s.mime||s.mimeType||"").toLowerCase(),f=String(s.format||s.type||"").toLowerCase();if(mime.startsWith("audio/")||/\.(mp3|aac|m4a|flac|wav|ogg|opus)$/.test(ext)||s.behaviorHints?.proxyHeaders)return "";if(ext.endsWith(".m3u8")||["hls","m3u8"].includes(f)||mime.includes("mpegurl"))return "hls";if(ext.endsWith(".mp4")||f==="mp4"||mime.startsWith("video/mp4"))return "mp4";return ""}
 export async function handleRoku(req){
@@ -44,15 +82,25 @@ export async function handleRoku(req){
  if(p.action==="session"||p.action==="logout")return reply({ok:true});
  if(p.action==="history")return reply({items:history.get(user.sub)||[]});
  const a=await manifest(),cats=movies(a.m);
- if(p.action==="moviecats"){
-  if(!cats.length)return reply({catalogs:[{name:"Filmes populares",source:"cinemeta",id:"top",genre:"",skip:true}]});
-  return reply({catalogs:cats.flatMap(c=>{const g=(c.extra||[]).find(e=>e.name==="genre"),genres=Array.isArray(g?.options)?g.options.slice(0,40):[];const common={source:"addon",id:c.id,skip:(c.extra||[]).some(e=>e.name==="skip")};return [...(g?.isRequired?[]:[{...common,name:c.name||c.id,genre:""}]),...genres.map(genre=>({...common,name:(c.name||c.id)+" • "+genre,genre}))]})});
- }
+ if(p.action==="moviecats")return reply({catalogs:cats});
  if(p.action==="movies"){
-  const skip=Math.max(0,Math.min(10000,Math.floor(Number(p.skip)||0)));let url;
-  if(p.source==="cinemeta"&&!cats.length&&p.id==="top")url=new URL("https://v3-cinemeta.strem.io/catalog/movie/top"+(skip?"/skip="+skip:"")+".json");
-  else{const c=cats.find(x=>x.id===p.id);if(!c)return reply({error:"Categoria inválida."},400);const g=(c.extra||[]).find(e=>e.name==="genre");const extras=[];if(p.genre){if(!g||!Array.isArray(g.options)||!g.options.includes(p.genre))return reply({error:"Gênero inválido."},400);extras.push("genre="+encodeURIComponent(p.genre))}else if(g?.isRequired)return reply({error:"Selecione um gênero."},400);if(skip&&(c.extra||[]).some(e=>e.name==="skip"))extras.push("skip="+skip);url=new URL("catalog/movie/"+encodeURIComponent(c.id)+(extras.length?"/"+extras.join("&"):"")+".json",a.base)}
-  const d=await getJson(url),all=Array.isArray(d.metas)?d.metas:[],items=all.map(item).filter(x=>safeId(x.id)&&x.name).slice(0,200);return reply({items,more:all.length>0,next:skip+all.length});
+  const skip=Math.max(0,Math.min(10000,Math.floor(Number(p.skip)||0)));
+  const genre=typeof p.genre==="string"?p.genre:"",query=typeof p.q==="string"?p.q.slice(0,150).trim():"";
+  const source=p.source==="cinemeta"?"metadata":p.source;
+  const cat=cats.find(c=>c.source===source&&c.id===p.id&&c.genre===genre);
+  if(!cat)return reply({error:"Categoria alterada. Abra novamente o menu Filmes."},400);
+  if(cat.searchRequired&&!query)return reply({items:[],more:false,next:0});
+  if(query&&!cat.search)return reply({error:"Pesquisa indisponível nesta categoria."},400);
+  const extra=[];
+  if(genre)extra.push("genre="+encodeURIComponent(genre));
+  if(query)extra.push("search="+encodeURIComponent(query));
+  if(skip&&cat.skip)extra.push("skip="+skip);
+  const path="catalog/movie/"+encodeURIComponent(cat.id)+(extra.length?"/"+extra.join("&"):"")+".json";
+  const isMeta=cat.source==="metadata";
+  const url=new URL(path,isMeta?"https://v3-cinemeta.strem.io/":a.base);
+  const d=await getJson(url,isMeta);
+  const all=Array.isArray(d.metas)?d.metas:[],items=all.map(item).filter(x=>safeId(x.id)&&x.name);
+  return reply({items,more:cat.skip&&items.length>0&&skip+items.length<=10000,next:skip+items.length});
  }
  if(p.action==="play"){
   if(!safeId(p.id)||p.kind!=="movie")return reply({error:"Filme inválido."},400);
