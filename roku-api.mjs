@@ -1,0 +1,66 @@
+import {createHmac,randomBytes,timingSafeEqual} from "node:crypto";
+const pending=new Map(), used=new Map(), limits=new Map(), history=new Map();
+const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+const html=(body,status=200)=>new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Max Play Roku</title><style>body{background:#111;color:#fff;font:18px system-ui;max-width:540px;margin:12vh auto;padding:24px}strong{font-size:32px;color:#47e98a;letter-spacing:3px}a{color:#47e98a}</style>'+body,{status,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
+const key=()=>process.env.MAXPLAY_ROKU_SIGNING_KEY||"";
+const sign=(purpose,body)=>createHmac("sha256",key()).update(purpose+"."+body).digest("hex");
+function verify(purpose,body,sig){if(!key()||typeof body!=="string"||body.length>2048||typeof sig!=="string"||!/^[a-f0-9]{64}$/.test(sig))return null; if(!timingSafeEqual(Buffer.from(sig,"hex"),Buffer.from(sign(purpose,body),"hex")))return null;try{return JSON.parse(Buffer.from(body,"base64url").toString("utf8"))}catch{return null}}
+const now=()=>Math.floor(Date.now()/1000);
+function clean(){for(const map of [pending,used,limits])for(const [k,v] of map)if(v.exp<=now())map.delete(k)}
+function limit(id,max){const v=limits.get(id)||{exp:now()+60,n:0};v.n++;limits.set(id,v);return v.n<=max}
+function mint(c){const body=Buffer.from(JSON.stringify({sub:c.sub,exp:Math.min(c.until,now()+43200)})).toString("base64url");return body+"."+sign("session",body)}
+function token(t){if(typeof t!=="string")return null;const [body,sig,extra]=t.split(".");if(extra!==undefined)return null;const c=verify("session",body,sig);return c&&typeof c.sub==="string"&&c.exp>now()?c:null}
+function https(v){try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password?u.href:""}catch{return ""}}
+function safeId(v){return typeof v==="string"&&/^[A-Za-z0-9_.:@+-]{1,300}$/.test(v)&&!v.includes("..")}
+async function getJson(url){const r=await fetch(url,{headers:{Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("Fonte respondeu HTTP "+r.status);const text=await r.text();if(text.length>6000000)throw Error("Resposta excede o limite.");try{return JSON.parse(text)}catch{throw Error("Fonte não retornou JSON.")}}
+let memo;
+async function manifest(){const url=https(process.env.MAXPLAY_ROKU_ADDON);if(!url)throw Error("Fonte Roku não configurada.");if(memo&&memo.url===url&&memo.exp>now())return memo;const m=await getJson(url);if(!m||!Array.isArray(m.resources))throw Error("Manifesto inválido.");const base=new URL(url);base.pathname=base.pathname.replace(/\/manifest\.json$/,"/");base.search="";base.hash="";memo={url,base,m,exp:now()+300};return memo}
+function movies(m){return (m.catalogs||[]).filter(c=>c.type==="movie"&&safeId(c.id)&&!(c.extra||[]).some(x=>x.isRequired&&x.name!=="genre"))}
+function item(x){return {id:String(x.id||""),name:String(x.name||x.title||""),poster:https(x.poster),kind:"movie"}}
+function format(s){const url=https(s.url);if(!url)return "";const ext=new URL(url).pathname.toLowerCase();const mime=String(s.mime||s.mimeType||"").toLowerCase(),f=String(s.format||s.type||"").toLowerCase();if(mime.startsWith("audio/")||/\.(mp3|aac|m4a|flac|wav|ogg|opus)$/.test(ext)||s.behaviorHints?.proxyHeaders)return "";if(ext.endsWith(".m3u8")||["hls","m3u8"].includes(f)||mime.includes("mpegurl"))return "hls";if(ext.endsWith(".mp4")||f==="mp4"||mime.startsWith("video/mp4"))return "mp4";return ""}
+export async function handleRoku(req){
+ const path=new URL(req.url).pathname;if(!["/roku-api.php","/roku-vincular"].includes(path))return null;
+ if(req.method==="GET")return path==="/roku-api.php"?reply({ok:true,service:"Max Play Roku",configured:!!key()},200):html("<h1>Max Play Roku</h1><p>Gere seu código no site Max Play.</p>");
+ if(req.method!=="POST")return reply({error:"Método inválido."},405);
+ if(!key())return reply({error:"Configuração indisponível."},503);
+ clean();
+ try{
+ const raw=await req.text();if(raw.length>32768)return reply({error:"Pedido muito grande."},413);
+ if(path==="/roku-vincular"){
+  const form=new URLSearchParams(raw),body=form.get("claim"),sig=form.get("signature"),c=verify("pair",body,sig);
+  if(!c||!safeId(c.sub)||typeof c.until!=="number"||c.until<=now()||c.exp<=now()||c.exp>now()+180||!safeId(c.nonce)||used.has(c.nonce))return html("<h1>Código expirado</h1><p>Volte ao Max Play e gere outro.</p>",403);
+  if(pending.size>=300)return html("<h1>Limite de vinculações</h1><p>Tente novamente em alguns minutos.</p>",429);
+  used.set(c.nonce,{exp:c.exp});let code;do{code=randomBytes(5).toString("hex").toUpperCase()}while(pending.has(code));pending.set(code,{c,exp:Math.min(now()+600,c.until)});
+  return html("<h1>Vincular Roku</h1><p>Digite este código no aplicativo:</p><p><strong>"+code+"</strong></p><p>Válido por até 10 minutos. Não compartilhe.</p>");
+ }
+ let p;try{p=JSON.parse(raw)}catch{return reply({error:"JSON inválido."},400)}
+ if(!p||typeof p!=="object")return reply({error:"Pedido inválido."},400);
+ if(p.action==="login"){
+  const ip=(req.headers.get("x-forwarded-for")||"").split(",").pop().trim();if(!limit("ip:"+ip,12)||!limit("global",150))return reply({error:"Aguarde um minuto."},429);
+  const code=String(p.code||"").trim().toUpperCase();const row=pending.get(code);if(!row||row.exp<=now())return reply({error:"Código inválido ou expirado. Gere outro no site."},401);
+  pending.delete(code);return reply({ok:true,token:mint(row.c)});
+ }
+ const user=token(p.token);if(!user)return reply({error:"Sessão expirada. Vincule novamente."},401);
+ if(p.action==="session"||p.action==="logout")return reply({ok:true});
+ if(p.action==="history")return reply({items:history.get(user.sub)||[]});
+ const a=await manifest(),cats=movies(a.m);
+ if(p.action==="moviecats"){
+  if(!cats.length)return reply({catalogs:[{name:"Filmes populares",source:"cinemeta",id:"top",genre:"",skip:true}]});
+  return reply({catalogs:cats.flatMap(c=>{const g=(c.extra||[]).find(e=>e.name==="genre"),genres=Array.isArray(g?.options)?g.options.slice(0,40):[];const common={source:"addon",id:c.id,skip:(c.extra||[]).some(e=>e.name==="skip")};return [...(g?.isRequired?[]:[{...common,name:c.name||c.id,genre:""}]),...genres.map(genre=>({...common,name:(c.name||c.id)+" • "+genre,genre}))]})});
+ }
+ if(p.action==="movies"){
+  const skip=Math.max(0,Math.min(10000,Math.floor(Number(p.skip)||0)));let url;
+  if(p.source==="cinemeta"&&!cats.length&&p.id==="top")url=new URL("https://v3-cinemeta.strem.io/catalog/movie/top"+(skip?"/skip="+skip:"")+".json");
+  else{const c=cats.find(x=>x.id===p.id);if(!c)return reply({error:"Categoria inválida."},400);const g=(c.extra||[]).find(e=>e.name==="genre");const extras=[];if(p.genre){if(!g||!Array.isArray(g.options)||!g.options.includes(p.genre))return reply({error:"Gênero inválido."},400);extras.push("genre="+encodeURIComponent(p.genre))}else if(g?.isRequired)return reply({error:"Selecione um gênero."},400);if(skip&&(c.extra||[]).some(e=>e.name==="skip"))extras.push("skip="+skip);url=new URL("catalog/movie/"+encodeURIComponent(c.id)+(extras.length?"/"+extras.join("&"):"")+".json",a.base)}
+  const d=await getJson(url),all=Array.isArray(d.metas)?d.metas:[],items=all.map(item).filter(x=>safeId(x.id)&&x.name).slice(0,200);return reply({items,more:all.length>0,next:skip+all.length});
+ }
+ if(p.action==="play"){
+  if(!safeId(p.id)||p.kind!=="movie")return reply({error:"Filme inválido."},400);
+  const d=await getJson(new URL("stream/movie/"+encodeURIComponent(p.id)+".json",a.base));const streams=(Array.isArray(d.streams)?d.streams:[]).map(s=>({url:https(s.url),format:format(s)})).filter(s=>s.url&&s.format).slice(0,20);
+  if(!streams.length)return reply({error:"A fonte não forneceu HLS ou MP4 direto compatível."},404);
+  const x=item({id:p.id,name:String(p.name||p.id).slice(0,300),poster:p.poster});if(history.size<1000||history.has(user.sub))history.set(user.sub,[x,...(history.get(user.sub)||[]).filter(y=>y.id!==x.id)].slice(0,100));
+  return reply({streams,name:x.name});
+ }
+ return reply({error:"Rota inválida."},400);
+ }catch(e){return reply({error:String(e.message||"Falha na API.").replace(/https?:\/\/\S+/g,"[URL]").slice(0,200)},502)}
+}
