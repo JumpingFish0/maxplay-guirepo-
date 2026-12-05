@@ -2,6 +2,7 @@ import http from "node:http";
 import { Readable } from "node:stream";
 import { handleRequest } from "./addon.mjs";
 import { handleMaxPlay } from "./maxplay-web.mjs";
+import { handleRoku } from "./roku-api.mjs";
 
 
 function vodReply(data,status=200){
@@ -63,11 +64,23 @@ const server = http.createServer(async (req, res) => {
   try {
     const hostHeader = req.headers.host || `127.0.0.1:${PORT}`;
     const url = `http://${hostHeader}${req.url || "/"}`;
+    const rokuRoute = ["/roku-api.php","/roku-vincular"].includes(new URL(url).pathname);
+    let requestBody;
+    if (rokuRoute && req.method === "POST") {
+      const chunks=[];let size=0;
+      for await (const chunk of req) {
+        size+=chunk.length;
+        if(size>32768){res.writeHead(413,{"Content-Type":"application/json"});res.end('{"error":"Pedido muito grande."}');return;}
+        chunks.push(chunk);
+      }
+      requestBody=Buffer.concat(chunks);
+    }
     const webReq = new Request(url, {
       method: req.method,
-      headers: req.headers
+      headers: req.headers,
+      ...(requestBody !== undefined ? {body:requestBody} : {})
     });
-    const webRes = await handleVod(webReq) || await handleMaxPlay(webReq) || await handleRequest(webReq);
+    const webRes = (rokuRoute ? await handleRoku(webReq) : null) || await handleVod(webReq) || await handleMaxPlay(webReq) || await handleRequest(webReq);
     const outHeaders = {};
     webRes.headers.forEach((v, k) => {
       outHeaders[k] = v;
