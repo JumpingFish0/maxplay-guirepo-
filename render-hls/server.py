@@ -150,6 +150,46 @@ def start():
         if state["phase"]=="failed" and state["last"]-state["failedAt"]<15:return
         state.update(phase="starting",error="",browserPageConfirmed=False,videoVerified=False,audioVerified=False,videoDetails={},nonce=secrets.token_urlsafe(24))
         job=threading.Thread(target=capture,daemon=True);job.start()
+
+# Only fixed public broadcaster endpoints; no arbitrary URL proxy or credential use.
+PUBLIC_CHANNELS=[
+    {"id":"tvbrasil","name":"TV Brasil","category":"TV pública","url":"https://tvbrasil-stream.ebc.com.br/index.m3u8","format":"hls"},
+    {"id":"tvcamara","name":"TV Câmara","category":"Legislativo","url":"https://stream3.camara.gov.br/tv1/manifest.m3u8","format":"hls"},
+    {"id":"tvcultura","name":"TV Cultura","category":"Educação","url":"https://player-tvcultura.stream.uol.com.br/live/tvcultura.m3u8","format":"hls"}
+]
+PUBLIC_LOCK=threading.Lock()
+PUBLIC_CACHE={"checked":0.0,"channels":[]}
+def verify_public_channel(c):
+    try:
+        url=c["url"]
+        for _ in range(3):
+            if urllib.parse.urlsplit(url).scheme!="https":return False
+            req=urllib.request.Request(url,headers={"User-Agent":"MaxPlay-HLS/1.0","Accept":"application/vnd.apple.mpegurl, application/x-mpegURL, */*"})
+            with urllib.request.urlopen(req,timeout=5) as r:
+                text=r.read(262145).decode("utf-8-sig")
+                base=r.geturl()
+            if len(text)>262144 or not text.startswith("#EXTM3U") or "#EXT-X-ENDLIST" in text:return False
+            if "#EXT-X-KEY:" in text and re.search(r"#EXT-X-KEY:(?!METHOD=NONE)",text):return False
+            if "#EXTINF:" in text and "#EXT-X-TARGETDURATION:" in text:
+                return any(line.strip() and not line.startswith("#") for line in text.splitlines())
+            lines=[x.strip() for x in text.splitlines()]
+            variant=next((lines[i+1] for i,x in enumerate(lines[:-1]) if x.startswith("#EXT-X-STREAM-INF") and lines[i+1] and not lines[i+1].startswith("#")),None)
+            if not variant:return False
+            url=urllib.parse.urljoin(base,variant)
+    except (OSError,ValueError,UnicodeError):
+        return False
+    return False
+def public_channels():
+    with PUBLIC_LOCK:
+        if time.monotonic()-PUBLIC_CACHE["checked"]<120 and PUBLIC_CACHE["checked"]:return list(PUBLIC_CACHE["channels"])
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            checked=list(pool.map(verify_public_channel,PUBLIC_CHANNELS))
+        channels=[dict(c) for c,ok in zip(PUBLIC_CHANNELS,checked) if ok]
+        PUBLIC_CACHE.update(checked=time.monotonic(),channels=channels)
+        print("[MaxPlay live catalog]",json.dumps({"valid":len(channels),"ids":[c["id"] for c in channels]}),flush=True)
+        return list(channels)
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def data(self,body,ctype="application/json",status=200):
         if not isinstance(body,bytes):body=json.dumps(body).encode()
@@ -195,9 +235,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.data({"error":"forbidden"},status=403)
         if path in ("/","/health"):
             return self.data({"service":"Max Play HLS demo","mode":MODE,"attribution":"Big Buck Bunny (extract), Blender Foundation, CC BY 3.0, https://bigbuckbunny.org/","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"videoVerified":state["videoVerified"],"audioVerified":state["audioVerified"],"videoDetails":state["videoDetails"],"error":state["error"],"catalog":BASE+"/catalog.json"})
-        if path=="/catalog.json":
+        if path in ("/catalog.json","/channels.json","/channels.m3u"):
+            channels=public_channels()
+            if path=="/channels.m3u":
+                lines=["#EXTM3U"]
+                for c in channels:
+                    lines.extend(['#EXTINF:-1 group-title="'+c["category"]+'",'+c["name"],c["url"]])
+                return self.data(("\n".join(lines)+"\n").encode(),"audio/x-mpegurl; charset=utf-8")
+            return self.data({"ready":bool(channels),"mode":"direct-public-hls","channels":channels,"total":len(channels),"validation":"live playlist only; playback on device not tested"})
+        if path=="/demo-catalog.json":
             start()
-            return self.data({"ready":ready(),"mode":MODE,"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - vídeo aberto de teste","category":"Ao vivo","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
+            return self.data({"ready":ready(),"mode":MODE,"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - vídeo aberto de teste","category":"Teste","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
         if path.startswith("/hls/"):
             name=path.removeprefix("/hls/")
             if name=="index.m3u8" or (name.startswith("seg-") and name.endswith(".ts") and name[4:-3].isdigit()):
@@ -223,7 +271,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def main():
     srv=http.server.ThreadingHTTPServer(("0.0.0.0",PORT),Handler)
     print("[MaxPlay HLS] service listening",PORT,flush=True)
-    start()
+    threading.Thread(target=public_channels,daemon=True).start()
     def close(*args):
         stop.set()
         threading.Thread(target=srv.shutdown,daemon=True).start()
