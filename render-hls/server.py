@@ -29,12 +29,26 @@ def prepare_clip():
     print("[MaxPlay HLS] Open licensed clip downloaded and prepared",flush=True)
 def prepare_direct():
     if DIRECT.is_file() and DIRECT.stat().st_size>1000:return
-    raw=download_clip()
+    url="https://raw.githubusercontent.com/chintan9/Big-Buck-Bunny/master/BigBuckBunny720p30s.mp4"
     temp=WORK/"clip.tmp.mp4"
-    vf="scale=426:240:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=426:240:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p,drawtext=font=Sans:text='Big Buck Bunny - Blender Foundation - CC BY 3.0':fontsize=10:fontcolor=white:box=1:boxcolor=black@0.7:x=(w-tw)/2:y=h-th-4"
-    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-filter_threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf",vf,"-c:v","libx264","-threads","1","-preset","ultrafast","-profile:v","baseline","-level:v","3.0","-g","96","-keyint_min","96","-sc_threshold","0","-force_key_frames","expr:gte(t,n_forced*4)","-b:v","320k","-maxrate","420k","-bufsize","840k","-c:a","aac","-b:a","64k","-ac","2","-ar","44100","-movflags","+faststart",str(temp)],check=True,timeout=150)
+    req=urllib.request.Request(url,headers={"User-Agent":"MaxPlayHLSTest/1.0"})
+    with urllib.request.urlopen(req,timeout=25) as response, temp.open("wb") as out:
+        total=0
+        while True:
+            chunk=response.read(65536)
+            if not chunk:break
+            total+=len(chunk)
+            if total>40000000:raise RuntimeError("HD test source exceeds size limit")
+            out.write(chunk)
+    r=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_type,codec_name,width,height,avg_frame_rate,pix_fmt","-of","json",str(temp)],capture_output=True,text=True,timeout=15,check=True)
+    streams=json.loads(r.stdout).get("streams",[])
+    v=next((x for x in streams if x.get("codec_type")=="video"),{})
+    a=next((x for x in streams if x.get("codec_type")=="audio"),{})
+    if v.get("codec_name")!="h264" or v.get("width")!=1280 or v.get("height")!=720 or a.get("codec_name")!="aac":
+        temp.unlink(missing_ok=True)
+        raise RuntimeError("HD test source is not 720p H264/AAC")
     temp.replace(DIRECT)
-    print("[MaxPlay HLS] Direct clip prepared; subsequent HLS uses stream copy",flush=True)
+    print("[MaxPlay HLS] HD source verified",json.dumps({"video":v,"audio":a}),flush=True)
 LOCK=threading.RLock()
 state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":"","failedAt":0.0,"videoVerified":False,"audioVerified":False,"videoDetails":{}}
 job=None
@@ -43,7 +57,7 @@ def playlist_ready():
     try:
         if state["phase"]!="running":return False
         p=OUT/"index.m3u8"
-        if time.time()-p.stat().st_mtime>=30:return False
+        if time.time()-p.stat().st_mtime>=40:return False
         text=p.read_text()
         segments=[line.strip() for line in text.splitlines() if line.startswith("seg-") and line.endswith(".ts")]
         return text.startswith("#EXTM3U") and len(segments)>=3 and all((OUT/name).is_file() for name in segments)
@@ -99,7 +113,7 @@ def capture():
             ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","640x360","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-filter_threads","1","-vf","fps=8,scale=426:240,setsar=1,format=yuv420p","-af","aresample=async=1000:first_pts=0","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","180k","-maxrate","240k","-bufsize","480k","-g","32","-keyint_min","32","-force_key_frames","expr:gte(t,n_forced*4)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","48k","-ar","44100","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","4","-hls_list_size","8","-hls_delete_threshold","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
         else:
             prepare_direct()
-            ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-re","-stream_loop","-1","-i",str(DIRECT),"-map","0:v:0","-map","0:a:0","-c","copy","-f","hls","-hls_time","4","-hls_list_size","8","-hls_delete_threshold","8","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],os.environ.copy())
+            ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-re","-stream_loop","-1","-i",str(DIRECT),"-map","0:v:0","-map","0:a:0","-c","copy","-f","hls","-hls_time","6","-hls_list_size","8","-hls_delete_threshold","8","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],os.environ.copy())
         with LOCK:state["phase"]="running"
         logged=False
         last_ready=time.monotonic()
@@ -196,8 +210,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         start()
                 else:
                     with LOCK:state["last"]=time.monotonic()
-                if ready():
-                    try:return self.data((OUT/name).read_bytes(),"application/vnd.apple.mpegurl" if name.endswith(".m3u8") else "video/mp2t")
+                if ready() or (name.endswith(".ts") and (OUT/name).is_file()):
+                    try:
+                        payload=(OUT/name).read_bytes()
+                        if name.endswith(".m3u8"):
+                            payload=payload.replace(b"#EXTM3U\n",b"#EXTM3U\n# Big Buck Bunny (excerpt), copyright 2008 Blender Foundation, https://bigbuckbunny.org/ , CC BY 3.0 https://creativecommons.org/licenses/by/3.0/\n",1)
+                        return self.data(payload,"application/vnd.apple.mpegurl" if name.endswith(".m3u8") else "video/mp2t")
                     except OSError:pass
                 return self.data({"error":"HLS not ready","phase":state["phase"],"detail":state["error"]},status=503)
         return self.data({"error":"not found"},status=404)
