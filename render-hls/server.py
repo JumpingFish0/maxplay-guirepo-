@@ -1,10 +1,25 @@
-import os, pathlib, subprocess, tempfile, time, threading, json, shutil, urllib.parse, http.server, secrets, signal, sys
+import os, pathlib, subprocess, tempfile, time, threading, json, shutil, urllib.parse, urllib.request, http.server, secrets, signal, sys, re, hashlib
 ROOT=pathlib.Path(__file__).resolve().parent
 PORT=int(os.environ.get("PORT","8080"))
 BASE=(os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("PUBLIC_BASE") or f"http://127.0.0.1:{PORT}").rstrip("/")
 # Public deployment is limited to the bundled, original demonstration.
 WORK=pathlib.Path(tempfile.mkdtemp(prefix="maxplay-hls-"))
 OUT=WORK/"hls"; OUT.mkdir()
+CLIP=WORK/"clip.webm"
+SOURCE="https://upload.wikimedia.org/wikipedia/commons/3/3b/Big_Buck_Bunny_extract.ogv"
+SOURCE_SHA1="af2dce060482b2d4590e25d7cb79baecc6f365c5"
+def prepare_clip():
+    if CLIP.is_file() and CLIP.stat().st_size>1000:return
+    raw=WORK/"clip.ogv"
+    req=urllib.request.Request(SOURCE,headers={"User-Agent":"MaxPlayHLSTest/1.0 (licensed-video interoperability test; https://github.com/JumpingFish0/maxplay-guirepo-)"})
+    with urllib.request.urlopen(req,timeout=20) as response:
+        data=response.read(4000000)
+    if hashlib.sha1(data).hexdigest()!=SOURCE_SHA1:raise RuntimeError("Open clip source download integrity check failed")
+    raw.write_bytes(data)
+    temp=WORK/"clip.tmp.webm"
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf","scale=320:240:force_original_aspect_ratio=decrease,setsar=1","-r","12","-c:v","libvpx","-threads","1","-deadline","realtime","-cpu-used","8","-b:v","240k","-c:a","libopus","-b:a","48k",str(temp)],check=True,timeout=90)
+    temp.replace(CLIP)
+    print("[MaxPlay HLS] Open licensed clip downloaded and prepared",flush=True)
 LOCK=threading.RLock()
 state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":"","failedAt":0.0,"videoVerified":False,"audioVerified":False,"videoDetails":{}}
 job=None
@@ -44,6 +59,7 @@ def check(p,name):
 def capture():
     children=[]
     try:
+        prepare_clip()
         for f in OUT.iterdir():f.unlink()
         profile=WORK/"browser";shutil.rmtree(profile,ignore_errors=True)
         sock=WORK/"pulse.sock";sock.unlink(missing_ok=True)
@@ -57,13 +73,13 @@ def capture():
             if sock.exists():break
             time.sleep(.1)
         subprocess.run(["pactl","set-default-sink","maxplay"],env=env,check=True,timeout=5)
-        browser=spawn(children,["chromium","--disable-dev-shm-usage","--no-first-run","--no-default-browser-check","--disable-session-crashed-bubble","--autoplay-policy=no-user-gesture-required","--kiosk","--window-size=426,240","--user-data-dir="+str(profile),f"http://127.0.0.1:{PORT}/demo?nonce="+state["nonce"]],env)
+        browser=spawn(children,["chromium","--disable-dev-shm-usage","--disable-translate","--disable-features=Translate,TranslateUI","--no-first-run","--no-default-browser-check","--disable-session-crashed-bubble","--autoplay-policy=no-user-gesture-required","--kiosk","--window-size=426,240","--user-data-dir="+str(profile),f"http://127.0.0.1:{PORT}/demo?nonce="+state["nonce"]],env)
         time.sleep(4);check(browser,"Chromium")
         deadline=time.monotonic()+25
         while not state["browserPageConfirmed"] and time.monotonic()<deadline:
             check(browser,"Chromium");time.sleep(.25)
         if not state["browserPageConfirmed"]:raise RuntimeError("Bundled browser page did not confirm loading")
-        print("[MaxPlay HLS] Own browser demo loaded",flush=True)
+        print("[MaxPlay HLS] Licensed clip browser playback confirmed",flush=True)
         ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","426x240","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-vf","setpts=N/(8*TB),format=yuv420p","-af","asetpts=N/SR/TB","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","240k","-maxrate","320k","-bufsize","640k","-g","16","-keyint_min","16","-force_key_frames","expr:gte(t,n_forced*2)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","64k","-ar","48000","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","2","-hls_list_size","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
         with LOCK:state["phase"]="running"
         logged=False
@@ -113,6 +129,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path=="/demo":
             if self.client_address[0]!="127.0.0.1" or urllib.parse.parse_qs(p.query).get("nonce")!=[state["nonce"]]:return self.data({"error":"private demo"},status=403)
             return self.data((ROOT/"demo.html").read_bytes(),"text/html; charset=utf-8")
+        if path=="/demo-video":
+            if self.client_address[0]!="127.0.0.1" or urllib.parse.parse_qs(p.query).get("nonce")!=[state["nonce"]]:return self.data({"error":"private demo"},status=403)
+            if not CLIP.is_file():return self.data({"error":"clip not ready"},status=503)
+            size=CLIP.stat().st_size
+            a,b=0,size-1
+            rng=self.headers.get("Range","")
+            if rng:
+                match=re.fullmatch(r"bytes=(\d+)-(\d*)",rng)
+                if not match:
+                    self.send_response(416);self.send_header("Content-Range",f"bytes */{size}");self.end_headers();return
+                a=int(match.group(1));b=min(size-1,int(match.group(2))) if match.group(2) else size-1
+                if a>b:
+                    self.send_response(416);self.send_header("Content-Range",f"bytes */{size}");self.end_headers();return
+            self.send_response(206 if rng else 200);self.send_header("Content-Type","video/webm");self.send_header("Accept-Ranges","bytes");self.send_header("Content-Length",str(b-a+1))
+            if rng:self.send_header("Content-Range",f"bytes {a}-{b}/{size}")
+            self.end_headers()
+            try:
+                with CLIP.open("rb") as file:
+                    file.seek(a);remaining=b-a+1
+                    while remaining:
+                        chunk=file.read(min(65536,remaining))
+                        if not chunk:break
+                        self.wfile.write(chunk);remaining-=len(chunk)
+            except (BrokenPipeError,ConnectionResetError):pass
+            return
         if path=="/demo-ready":
             if self.client_address[0]=="127.0.0.1" and state["nonce"] and urllib.parse.parse_qs(p.query).get("nonce")==[state["nonce"]]:
                 with LOCK:state["browserPageConfirmed"]=True
@@ -122,13 +163,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.data({"service":"Max Play HLS demo","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"videoVerified":state["videoVerified"],"audioVerified":state["audioVerified"],"videoDetails":state["videoDetails"],"error":state["error"],"catalog":BASE+"/catalog.json"})
         if path=="/catalog.json":
             start()
-            return self.data({"ready":ready(),"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - teste próprio","category":"Ao vivo","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
+            return self.data({"ready":ready(),"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - vídeo aberto de teste","category":"Ao vivo","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
         if path.startswith("/hls/"):
             name=path.removeprefix("/hls/")
             if name=="index.m3u8" or (name.startswith("seg-") and name.endswith(".ts") and name[4:-3].isdigit()):
                 if name=="index.m3u8":
                     start()
-                    deadline=time.monotonic()+30
+                    deadline=time.monotonic()+45
                     while not ready() and time.monotonic()<deadline:
                         if state["phase"]=="failed":break
                         time.sleep(.4)
