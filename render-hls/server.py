@@ -285,6 +285,25 @@ def main():
     srv=http.server.ThreadingHTTPServer(("0.0.0.0",PORT),Handler)
     print("[MaxPlay HLS] service listening",PORT,flush=True)
     threading.Thread(target=public_channels,daemon=True).start()
+    def check_embed_connectivity():
+        import socket
+        host="api.embehub.site"
+        try:
+            socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)
+            print("[MaxPlay connectivity] DNS resolved",host,flush=True)
+        except OSError as e:
+            print("[MaxPlay connectivity] DNS failed",str(e)[:160],flush=True)
+            return
+        try:
+            req=urllib.request.Request("https://"+host+"/",method="HEAD")
+            with urllib.request.urlopen(req,timeout=8) as response:
+                print("[MaxPlay connectivity] HTTP",response.status,flush=True)
+        except urllib.error.HTTPError as e:
+            print("[MaxPlay connectivity] HTTP",e.code,flush=True)
+        except (OSError,ValueError) as e:
+            print("[MaxPlay connectivity] connection failed",str(e)[:160],flush=True)
+    threading.Thread(target=check_embed_connectivity,daemon=True).start()
+
     def close(*args):
         stop.set()
         threading.Thread(target=srv.shutdown,daemon=True).start()
