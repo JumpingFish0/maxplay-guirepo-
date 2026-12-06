@@ -6,20 +6,35 @@ BASE=(os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("PUBLIC_BASE") or 
 WORK=pathlib.Path(tempfile.mkdtemp(prefix="maxplay-hls-"))
 OUT=WORK/"hls"; OUT.mkdir()
 CLIP=WORK/"clip.webm"
+DIRECT=WORK/"clip.mp4"
+MODE=os.environ.get("CAPTURE_MODE","direct").lower()
+if MODE not in ("direct","browser"):raise RuntimeError("Invalid capture mode")
 SOURCE="https://upload.wikimedia.org/wikipedia/commons/3/3b/Big_Buck_Bunny_extract.ogv"
 SOURCE_SHA1="af2dce060482b2d4590e25d7cb79baecc6f365c5"
-def prepare_clip():
-    if CLIP.is_file() and CLIP.stat().st_size>1000:return
+def download_clip():
     raw=WORK/"clip.ogv"
+    if raw.exists() and hashlib.sha1(raw.read_bytes()).hexdigest()==SOURCE_SHA1:return raw
     req=urllib.request.Request(SOURCE,headers={"User-Agent":"MaxPlayHLSTest/1.0 (licensed-video interoperability test; https://github.com/JumpingFish0/maxplay-guirepo-)"})
     with urllib.request.urlopen(req,timeout=20) as response:
         data=response.read(4000000)
     if hashlib.sha1(data).hexdigest()!=SOURCE_SHA1:raise RuntimeError("Open clip source download integrity check failed")
     raw.write_bytes(data)
+    return raw
+def prepare_clip():
+    if CLIP.is_file() and CLIP.stat().st_size>1000:return
+    raw=download_clip()
     temp=WORK/"clip.tmp.webm"
-    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf","scale=320:180:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1","-r","8","-c:v","libvpx","-threads","1","-deadline","realtime","-cpu-used","8","-b:v","240k","-c:a","libopus","-b:a","48k",str(temp)],check=True,timeout=90)
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf","scale=426:240:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1","-r","12","-c:v","libvpx","-threads","1","-deadline","realtime","-cpu-used","8","-b:v","240k","-c:a","libopus","-b:a","48k",str(temp)],check=True,timeout=120)
     temp.replace(CLIP)
     print("[MaxPlay HLS] Open licensed clip downloaded and prepared",flush=True)
+def prepare_direct():
+    if DIRECT.is_file() and DIRECT.stat().st_size>1000:return
+    raw=download_clip()
+    temp=WORK/"clip.tmp.mp4"
+    vf="scale=426:240:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=426:240:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p,drawtext=font=Sans:text='Big Buck Bunny - Blender Foundation - CC BY 3.0':fontsize=10:fontcolor=white:box=1:boxcolor=black@0.7:x=(w-tw)/2:y=h-th-4"
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-filter_threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf",vf,"-c:v","libx264","-threads","1","-preset","ultrafast","-profile:v","baseline","-level:v","3.0","-g","96","-keyint_min","96","-sc_threshold","0","-force_key_frames","expr:gte(t,n_forced*4)","-b:v","320k","-maxrate","420k","-bufsize","840k","-c:a","aac","-b:a","64k","-ac","2","-ar","44100","-movflags","+faststart",str(temp)],check=True,timeout=150)
+    temp.replace(DIRECT)
+    print("[MaxPlay HLS] Direct clip prepared; subsequent HLS uses stream copy",flush=True)
 LOCK=threading.RLock()
 state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":"","failedAt":0.0,"videoVerified":False,"audioVerified":False,"videoDetails":{}}
 job=None
@@ -59,38 +74,43 @@ def check(p,name):
 def capture():
     children=[]
     try:
-        prepare_clip()
         for f in OUT.iterdir():f.unlink()
-        profile=WORK/"browser";shutil.rmtree(profile,ignore_errors=True)
-        sock=WORK/"pulse.sock";sock.unlink(missing_ok=True)
-        runtime=WORK/"runtime";runtime.mkdir(mode=0o700,exist_ok=True)
-        env=os.environ.copy();env.update(DISPLAY=":91",XDG_RUNTIME_DIR=str(runtime),PULSE_SERVER="unix:"+str(sock))
-        x=spawn(children,["Xvfb",":91","-screen","0","320x180x24","-nolisten","tcp"],env)
-        time.sleep(1);check(x,"Xvfb")
-        pulse=spawn(children,["pulseaudio","--daemonize=no","--exit-idle-time=-1","-n","-L","module-native-protocol-unix socket="+str(sock),"-L","module-null-sink sink_name=maxplay rate=48000"],env)
-        for _ in range(80):
-            check(pulse,"PulseAudio")
-            if sock.exists():break
-            time.sleep(.1)
-        subprocess.run(["pactl","set-default-sink","maxplay"],env=env,check=True,timeout=5)
-        browser=spawn(children,["chromium","--disable-dev-shm-usage","--disable-background-networking","--disable-component-update","--disable-sync","--disable-extensions","--disable-smooth-scrolling","--no-first-run","--disable-translate","--disable-features=Translate,TranslateUI","--no-default-browser-check","--disable-session-crashed-bubble","--autoplay-policy=no-user-gesture-required","--kiosk","--window-size=320,180","--user-data-dir="+str(profile),f"http://127.0.0.1:{PORT}/demo?nonce="+state["nonce"]],env)
-        time.sleep(4);check(browser,"Chromium")
-        deadline=time.monotonic()+25
-        while not state["browserPageConfirmed"] and time.monotonic()<deadline:
-            check(browser,"Chromium");time.sleep(.25)
-        if not state["browserPageConfirmed"]:raise RuntimeError("Bundled browser page did not confirm loading")
-        print("[MaxPlay HLS] Licensed clip browser playback confirmed",flush=True)
-        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","320x180","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-vf","fps=8,format=yuv420p","-af","aresample=async=1000:first_pts=0","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","180k","-maxrate","240k","-bufsize","480k","-g","32","-keyint_min","32","-force_key_frames","expr:gte(t,n_forced*4)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","48k","-ar","44100","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","4","-hls_list_size","8","-hls_delete_threshold","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
+        if MODE=="browser":
+            prepare_clip()
+            profile=WORK/"browser";shutil.rmtree(profile,ignore_errors=True)
+            sock=WORK/"pulse.sock";sock.unlink(missing_ok=True)
+            runtime=WORK/"runtime";runtime.mkdir(mode=0o700,exist_ok=True)
+            env=os.environ.copy();env.update(DISPLAY=":91",XDG_RUNTIME_DIR=str(runtime),PULSE_SERVER="unix:"+str(sock))
+            x=spawn(children,["Xvfb",":91","-screen","0","640x360x24","-nolisten","tcp"],env)
+            time.sleep(1);check(x,"Xvfb")
+            pulse=spawn(children,["pulseaudio","--daemonize=no","--exit-idle-time=-1","-n","-L","module-native-protocol-unix socket="+str(sock),"-L","module-null-sink sink_name=maxplay rate=48000"],env)
+            for _ in range(80):
+                check(pulse,"PulseAudio")
+                if sock.exists():break
+                time.sleep(.1)
+            subprocess.run(["pactl","set-default-sink","maxplay"],env=env,check=True,timeout=5)
+            browser=spawn(children,["chromium","--disable-dev-shm-usage","--disable-background-networking","--disable-component-update","--disable-sync","--disable-extensions","--disable-smooth-scrolling","--no-first-run","--disable-translate","--disable-features=Translate,TranslateUI","--no-default-browser-check","--disable-session-crashed-bubble","--autoplay-policy=no-user-gesture-required","--kiosk","--window-size=640,360","--window-position=0,0","--force-device-scale-factor=1","--start-fullscreen","--user-data-dir="+str(profile),f"http://127.0.0.1:{PORT}/demo?nonce="+state["nonce"]],env)
+            time.sleep(4);check(browser,"Chromium")
+            deadline=time.monotonic()+25
+            while not state["browserPageConfirmed"] and time.monotonic()<deadline:
+                check(browser,"Chromium");time.sleep(.25)
+            if not state["browserPageConfirmed"]:raise RuntimeError("Bundled browser page did not confirm loading")
+            print("[MaxPlay HLS] Licensed clip browser playback confirmed",flush=True)
+            ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","640x360","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-filter_threads","1","-vf","fps=8,scale=426:240,setsar=1,format=yuv420p","-af","aresample=async=1000:first_pts=0","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","180k","-maxrate","240k","-bufsize","480k","-g","32","-keyint_min","32","-force_key_frames","expr:gte(t,n_forced*4)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","48k","-ar","44100","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","4","-hls_list_size","8","-hls_delete_threshold","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
+        else:
+            prepare_direct()
+            ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-re","-stream_loop","-1","-i",str(DIRECT),"-map","0:v:0","-map","0:a:0","-c","copy","-f","hls","-hls_time","4","-hls_list_size","8","-hls_delete_threshold","8","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],os.environ.copy())
         with LOCK:state["phase"]="running"
         logged=False
         last_ready=time.monotonic()
         while not stop.is_set() and time.monotonic()-state["last"]<90:
-            check(ff,"FFmpeg");check(browser,"Chromium");check(pulse,"PulseAudio")
+            check(ff,"FFmpeg")
+            if MODE=="browser":check(browser,"Chromium");check(pulse,"PulseAudio")
             if playlist_ready():
                 if not logged:
                     try:
                         if verify_segment():
-                            print("[MaxPlay HLS] A/V verified (low CPU profile)",json.dumps(state["videoDetails"]),flush=True);logged=True
+                            print("[MaxPlay HLS] A/V verified ("+MODE+")",json.dumps(state["videoDetails"]),flush=True);logged=True
                     except (OSError,ValueError,subprocess.SubprocessError) as e:
                         print("[MaxPlay HLS] A/V probe retry",str(e)[:150],flush=True)
                 if logged:last_ready=time.monotonic()
@@ -160,16 +180,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.data({"ok":True})
             return self.data({"error":"forbidden"},status=403)
         if path in ("/","/health"):
-            return self.data({"service":"Max Play HLS demo","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"videoVerified":state["videoVerified"],"audioVerified":state["audioVerified"],"videoDetails":state["videoDetails"],"error":state["error"],"catalog":BASE+"/catalog.json"})
+            return self.data({"service":"Max Play HLS demo","mode":MODE,"attribution":"Big Buck Bunny (extract), Blender Foundation, CC BY 3.0, https://bigbuckbunny.org/","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"videoVerified":state["videoVerified"],"audioVerified":state["audioVerified"],"videoDetails":state["videoDetails"],"error":state["error"],"catalog":BASE+"/catalog.json"})
         if path=="/catalog.json":
             start()
-            return self.data({"ready":ready(),"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - vídeo aberto de teste","category":"Ao vivo","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
+            return self.data({"ready":ready(),"mode":MODE,"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - vídeo aberto de teste","category":"Ao vivo","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
         if path.startswith("/hls/"):
             name=path.removeprefix("/hls/")
             if name=="index.m3u8" or (name.startswith("seg-") and name.endswith(".ts") and name[4:-3].isdigit()):
                 if name=="index.m3u8":
                     start()
-                    deadline=time.monotonic()+45
+                    deadline=time.monotonic()+50
                     while not ready() and time.monotonic()<deadline:
                         if state["phase"]=="failed":break
                         time.sleep(.4)
