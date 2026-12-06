@@ -6,10 +6,10 @@ BASE=(os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("PUBLIC_BASE") or 
 WORK=pathlib.Path(tempfile.mkdtemp(prefix="maxplay-hls-"))
 OUT=WORK/"hls"; OUT.mkdir()
 LOCK=threading.RLock()
-state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":"","failedAt":0.0}
+state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":"","failedAt":0.0,"videoVerified":False,"audioVerified":False,"videoDetails":{}}
 job=None
 stop=threading.Event()
-def ready():
+def playlist_ready():
     try:
         if state["phase"]!="running":return False
         p=OUT/"index.m3u8"
@@ -18,6 +18,24 @@ def ready():
         segments=[line.strip() for line in text.splitlines() if line.startswith("seg-") and line.endswith(".ts")]
         return text.startswith("#EXTM3U") and len(segments)>=2 and all((OUT/name).is_file() for name in segments)
     except (OSError,UnicodeError):return False
+def ready():
+    return playlist_ready() and state["videoVerified"] and state["audioVerified"]
+def verify_segment():
+    paths=[line.strip() for line in (OUT/"index.m3u8").read_text().splitlines() if line.startswith("seg-") and line.endswith(".ts")]
+    if not paths:return False
+    result=subprocess.run(["ffprobe","-v","error","-count_packets","-show_entries","stream=codec_name,codec_type,width,height,nb_read_packets,pix_fmt","-of","json",str(OUT/paths[-1])],capture_output=True,text=True,timeout=10,check=True)
+    streams=json.loads(result.stdout).get("streams",[])
+    video=next((x for x in streams if x.get("codec_type")=="video"),{})
+    audio=next((x for x in streams if x.get("codec_type")=="audio"),{})
+    v=video.get("codec_name")=="h264" and int(video.get("nb_read_packets") or 0)>0 and video.get("width",0)>0 and video.get("height",0)>0
+    a=audio.get("codec_name")=="aac" and int(audio.get("nb_read_packets") or 0)>0
+    if v and a:
+        decoded=subprocess.run(["ffmpeg","-v","error","-threads","1","-i",str(OUT/paths[-1]),"-map","0:v:0","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True,timeout=12,check=True)
+        frame=decoded.stdout
+        v=len(frame)==video["width"]*video["height"]*3 and len(set(frame))>8
+    with LOCK:
+        state.update(videoVerified=v,audioVerified=a,videoDetails={"video":video,"audio":audio})
+    return v and a
 def spawn(children,args,env):
     p=subprocess.Popen(args,env=env,stdout=subprocess.DEVNULL,stderr=sys.stderr)
     children.append(p);return p
@@ -46,17 +64,21 @@ def capture():
             check(browser,"Chromium");time.sleep(.25)
         if not state["browserPageConfirmed"]:raise RuntimeError("Bundled browser page did not confirm loading")
         print("[MaxPlay HLS] Own browser demo loaded",flush=True)
-        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","426x240","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-vf","setpts=PTS-STARTPTS","-af","aresample=async=1000:first_pts=0","-fps_mode","vfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-b:v","240k","-maxrate","320k","-bufsize","640k","-g","16","-keyint_min","16","-sc_threshold","0","-c:a","aac","-b:a","64k","-ar","48000","-f","hls","-hls_time","2","-hls_list_size","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
+        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","426x240","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-vf","setpts=N/(8*TB),format=yuv420p","-af","asetpts=N/SR/TB","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","240k","-maxrate","320k","-bufsize","640k","-g","16","-keyint_min","16","-force_key_frames","expr:gte(t,n_forced*2)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","64k","-ar","48000","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","2","-hls_list_size","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
         with LOCK:state["phase"]="running"
         logged=False
         last_ready=time.monotonic()
         while not stop.is_set() and time.monotonic()-state["last"]<90:
             check(ff,"FFmpeg");check(browser,"Chromium");check(pulse,"PulseAudio")
-            if ready():
-                last_ready=time.monotonic()
+            if playlist_ready():
                 if not logged:
-                    print("[MaxPlay HLS] HLS playlist generated",flush=True);logged=True
-            elif time.monotonic()-last_ready>45:raise RuntimeError("HLS segments stalled")
+                    try:
+                        if verify_segment():
+                            print("[MaxPlay HLS] A/V verified",json.dumps(state["videoDetails"]),flush=True);logged=True
+                    except (OSError,ValueError,subprocess.SubprocessError) as e:
+                        print("[MaxPlay HLS] A/V probe retry",str(e)[:150],flush=True)
+                if logged:last_ready=time.monotonic()
+            if time.monotonic()-last_ready>60:raise RuntimeError("HLS video/audio validation or segments stalled")
             time.sleep(.5)
         with LOCK:state["phase"]="stopping"
     except Exception as e:
@@ -76,7 +98,7 @@ def start():
         state["last"]=time.monotonic()
         if job and job.is_alive():return
         if state["phase"]=="failed" and state["last"]-state["failedAt"]<15:return
-        state.update(phase="starting",error="",browserPageConfirmed=False,nonce=secrets.token_urlsafe(24))
+        state.update(phase="starting",error="",browserPageConfirmed=False,videoVerified=False,audioVerified=False,videoDetails={},nonce=secrets.token_urlsafe(24))
         job=threading.Thread(target=capture,daemon=True);job.start()
 class Handler(http.server.BaseHTTPRequestHandler):
     def data(self,body,ctype="application/json",status=200):
@@ -97,7 +119,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.data({"ok":True})
             return self.data({"error":"forbidden"},status=403)
         if path in ("/","/health"):
-            return self.data({"service":"Max Play HLS demo","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"error":state["error"],"catalog":BASE+"/catalog.json"})
+            return self.data({"service":"Max Play HLS demo","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"videoVerified":state["videoVerified"],"audioVerified":state["audioVerified"],"videoDetails":state["videoDetails"],"error":state["error"],"catalog":BASE+"/catalog.json"})
         if path=="/catalog.json":
             start()
             return self.data({"ready":ready(),"phase":state["phase"],"channels":[{"id":"web-demo","name":"Max Play - teste próprio","category":"Ao vivo","url":BASE+"/hls/index.m3u8","format":"hls"}] if ready() else [],"error":state["error"]})
