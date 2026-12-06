@@ -235,6 +235,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.data({"error":"forbidden"},status=403)
         if path in ("/","/health"):
             return self.data({"service":"Max Play HLS demo","mode":MODE,"attribution":"Big Buck Bunny (extract), Blender Foundation, CC BY 3.0, https://bigbuckbunny.org/","phase":state["phase"],"ready":ready(),"browserPageConfirmed":state["browserPageConfirmed"],"videoVerified":state["videoVerified"],"audioVerified":state["audioVerified"],"videoDetails":state["videoDetails"],"error":state["error"],"catalog":BASE+"/catalog.json"})
+        if path=="/maxplay-catalog.json":
+            original=json.loads((ROOT/"maxplay-catalog.json").read_text(encoding="utf-8"))
+            available={c["id"]:c for c in public_channels()}
+            rows=[]
+            for entry in original:
+                row=dict(entry)
+                source=available.get(entry["id"])
+                row["hlsAvailable"]=bool(source)
+                if source:
+                    row["url"]=source["url"]
+                    row["format"]="hls"
+                rows.append(row)
+            return self.data({"channels":rows,"total":len(rows),"hlsAvailable":sum(1 for c in rows if c["hlsAvailable"]),"validation":"live playlist only; playback on device not tested"})
         if path in ("/catalog.json","/channels.json","/channels.m3u"):
             channels=public_channels()
             if path=="/channels.m3u":

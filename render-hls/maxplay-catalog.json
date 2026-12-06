@@ -1,0 +1,1920 @@
+[
+  {
+    "id": "ae",
+    "name": "A&E",
+    "category": "Variedades",
+    "number": "1",
+    "logo": ""
+  },
+  {
+    "id": "adultswim",
+    "name": "Adult Swim",
+    "category": "Variedades",
+    "number": "2",
+    "logo": ""
+  },
+  {
+    "id": "afazenda",
+    "name": "A Fazenda",
+    "category": "Variedades",
+    "number": "3",
+    "logo": ""
+  },
+  {
+    "id": "afazenda2",
+    "name": "A Fazenda 2",
+    "category": "Variedades",
+    "number": "4",
+    "logo": ""
+  },
+  {
+    "id": "afazenda3",
+    "name": "A Fazenda 3",
+    "category": "Variedades",
+    "number": "5",
+    "logo": ""
+  },
+  {
+    "id": "afazenda4",
+    "name": "A Fazenda 4",
+    "category": "Variedades",
+    "number": "6",
+    "logo": ""
+  },
+  {
+    "id": "afazenda5",
+    "name": "A Fazenda 5",
+    "category": "Variedades",
+    "number": "7",
+    "logo": ""
+  },
+  {
+    "id": "afazenda6",
+    "name": "A Fazenda 6",
+    "category": "Variedades",
+    "number": "8",
+    "logo": ""
+  },
+  {
+    "id": "afazenda7",
+    "name": "A Fazenda 7",
+    "category": "Variedades",
+    "number": "9",
+    "logo": ""
+  },
+  {
+    "id": "agrocanal",
+    "name": "Agro Canal",
+    "category": "Variedades",
+    "number": "10",
+    "logo": ""
+  },
+  {
+    "id": "agromais",
+    "name": "Agro Mais",
+    "category": "Variedades",
+    "number": "11",
+    "logo": ""
+  },
+  {
+    "id": "agtv",
+    "name": "AG TV",
+    "category": "Variedades",
+    "number": "12",
+    "logo": ""
+  },
+  {
+    "id": "amazonsat",
+    "name": "Amazon Sat",
+    "category": "Variedades",
+    "number": "13",
+    "logo": ""
+  },
+  {
+    "id": "amc",
+    "name": "amc",
+    "category": "Variedades",
+    "number": "14",
+    "logo": ""
+  },
+  {
+    "id": "animalplanet",
+    "name": "Animal Planet",
+    "category": "Variedades",
+    "number": "15",
+    "logo": ""
+  },
+  {
+    "id": "appletv",
+    "name": "Apple TV",
+    "category": "Filmes",
+    "number": "16",
+    "logo": ""
+  },
+  {
+    "id": "appletv2",
+    "name": "Apple TV 2",
+    "category": "Filmes",
+    "number": "17",
+    "logo": ""
+  },
+  {
+    "id": "appletv3",
+    "name": "Apple TV 3",
+    "category": "Filmes",
+    "number": "18",
+    "logo": ""
+  },
+  {
+    "id": "appletv4",
+    "name": "Apple TV 4",
+    "category": "Filmes",
+    "number": "19",
+    "logo": ""
+  },
+  {
+    "id": "appletv5",
+    "name": "Apple TV 5",
+    "category": "Filmes",
+    "number": "20",
+    "logo": ""
+  },
+  {
+    "id": "appletv6",
+    "name": "Apple TV 6",
+    "category": "Filmes",
+    "number": "21",
+    "logo": ""
+  },
+  {
+    "id": "arte1",
+    "name": "Arte1",
+    "category": "Variedades",
+    "number": "22",
+    "logo": ""
+  },
+  {
+    "id": "axn",
+    "name": "AXN",
+    "category": "Variedades",
+    "number": "23",
+    "logo": ""
+  },
+  {
+    "id": "bandba",
+    "name": "Band BA",
+    "category": "Band",
+    "number": "24",
+    "logo": ""
+  },
+  {
+    "id": "bandmg",
+    "name": "Band MG",
+    "category": "Band",
+    "number": "25",
+    "logo": ""
+  },
+  {
+    "id": "bandnews",
+    "name": "Band News",
+    "category": "Notícias",
+    "number": "26",
+    "logo": ""
+  },
+  {
+    "id": "bandpa",
+    "name": "Band PA",
+    "category": "Band",
+    "number": "27",
+    "logo": ""
+  },
+  {
+    "id": "bandpb",
+    "name": "Band PB",
+    "category": "Band",
+    "number": "28",
+    "logo": ""
+  },
+  {
+    "id": "bandpe",
+    "name": "Band PE",
+    "category": "Band",
+    "number": "29",
+    "logo": ""
+  },
+  {
+    "id": "bandsp",
+    "name": "Band SP",
+    "category": "Band",
+    "number": "30",
+    "logo": ""
+  },
+  {
+    "id": "bandsports",
+    "name": "Band Sports",
+    "category": "Esportes",
+    "number": "31",
+    "logo": ""
+  },
+  {
+    "id": "bis",
+    "name": "Bis",
+    "category": "Variedades",
+    "number": "32",
+    "logo": ""
+  },
+  {
+    "id": "bloomberg",
+    "name": "Bloomberg",
+    "category": "Notícias",
+    "number": "33",
+    "logo": ""
+  },
+  {
+    "id": "canalbrasil",
+    "name": "Canal Brasil",
+    "category": "Variedades",
+    "number": "34",
+    "logo": ""
+  },
+  {
+    "id": "canale",
+    "name": "Canal E!",
+    "category": "Variedades",
+    "number": "35",
+    "logo": ""
+  },
+  {
+    "id": "canalgoat",
+    "name": "Canal Goat",
+    "category": "Esportes",
+    "number": "36",
+    "logo": ""
+  },
+  {
+    "id": "canalgoat2",
+    "name": "Canal Goat 2",
+    "category": "Esportes",
+    "number": "37",
+    "logo": ""
+  },
+  {
+    "id": "canalgoat3",
+    "name": "Canal Goat 3",
+    "category": "Esportes",
+    "number": "38",
+    "logo": ""
+  },
+  {
+    "id": "canalgov",
+    "name": "Canal Gov",
+    "category": "Notícias",
+    "number": "39",
+    "logo": ""
+  },
+  {
+    "id": "canaloff",
+    "name": "Canal Off",
+    "category": "Variedades",
+    "number": "40",
+    "logo": ""
+  },
+  {
+    "id": "canalrural",
+    "name": "Canal Rural",
+    "category": "Variedades",
+    "number": "41",
+    "logo": ""
+  },
+  {
+    "id": "canaluol",
+    "name": "Canal UOL",
+    "category": "Notícias",
+    "number": "42",
+    "logo": ""
+  },
+  {
+    "id": "cancao-nova",
+    "name": "Cancao Nova",
+    "category": "Religiosos",
+    "number": "43",
+    "logo": ""
+  },
+  {
+    "id": "cartoonito",
+    "name": "Cartoonito",
+    "category": "Variedades",
+    "number": "44",
+    "logo": ""
+  },
+  {
+    "id": "cartoonnetwork",
+    "name": "Cartoon Network",
+    "category": "Variedades",
+    "number": "45",
+    "logo": ""
+  },
+  {
+    "id": "cazetv",
+    "name": "Cazé TV",
+    "category": "Esportes",
+    "number": "46",
+    "logo": ""
+  },
+  {
+    "id": "cazetv2",
+    "name": "Cazé TV 2",
+    "category": "Esportes",
+    "number": "47",
+    "logo": ""
+  },
+  {
+    "id": "cazetv3",
+    "name": "Cazé TV 3",
+    "category": "Esportes",
+    "number": "48",
+    "logo": ""
+  },
+  {
+    "id": "cazetv4",
+    "name": "Cazé TV 4",
+    "category": "Esportes",
+    "number": "49",
+    "logo": ""
+  },
+  {
+    "id": "cazetv5",
+    "name": "Cazé TV 5",
+    "category": "Esportes",
+    "number": "50",
+    "logo": ""
+  },
+  {
+    "id": "cinemax",
+    "name": "Cinemax",
+    "category": "Filmes",
+    "number": "51",
+    "logo": ""
+  },
+  {
+    "id": "cnnbrasil",
+    "name": "CNN Brasil",
+    "category": "Notícias",
+    "number": "52",
+    "logo": ""
+  },
+  {
+    "id": "cnnbrasilmoney",
+    "name": "CNN Brasil Money",
+    "category": "Notícias",
+    "number": "53",
+    "logo": ""
+  },
+  {
+    "id": "combate",
+    "name": "Combate",
+    "category": "Esportes",
+    "number": "54",
+    "logo": ""
+  },
+  {
+    "id": "combrasiltv",
+    "name": "Com Brasil TV",
+    "category": "Variedades",
+    "number": "55",
+    "logo": ""
+  },
+  {
+    "id": "cultura-brasil",
+    "name": "Cultura Brasil",
+    "category": "Variedades",
+    "number": "56",
+    "logo": ""
+  },
+  {
+    "id": "cultura-fm",
+    "name": "Cultura FM",
+    "category": "Variedades",
+    "number": "57",
+    "logo": ""
+  },
+  {
+    "id": "curta",
+    "name": "Curta!",
+    "category": "Variedades",
+    "number": "58",
+    "logo": ""
+  },
+  {
+    "id": "dazn",
+    "name": "Dazn",
+    "category": "Esportes",
+    "number": "59",
+    "logo": ""
+  },
+  {
+    "id": "dazn2",
+    "name": "Dazn 2",
+    "category": "Esportes",
+    "number": "60",
+    "logo": ""
+  },
+  {
+    "id": "dazn3",
+    "name": "Dazn 3",
+    "category": "Esportes",
+    "number": "61",
+    "logo": ""
+  },
+  {
+    "id": "dazn4",
+    "name": "Dazn 4",
+    "category": "Esportes",
+    "number": "62",
+    "logo": ""
+  },
+  {
+    "id": "dazn5",
+    "name": "Dazn 5",
+    "category": "Esportes",
+    "number": "63",
+    "logo": ""
+  },
+  {
+    "id": "dazn6",
+    "name": "Dazn 6",
+    "category": "Esportes",
+    "number": "64",
+    "logo": ""
+  },
+  {
+    "id": "dazn7",
+    "name": "Dazn 7",
+    "category": "Esportes",
+    "number": "65",
+    "logo": ""
+  },
+  {
+    "id": "dazn8",
+    "name": "Dazn 8",
+    "category": "Esportes",
+    "number": "66",
+    "logo": ""
+  },
+  {
+    "id": "dazn9",
+    "name": "Dazn 9",
+    "category": "Esportes",
+    "number": "67",
+    "logo": ""
+  },
+  {
+    "id": "dazn10",
+    "name": "Dazn 10",
+    "category": "Esportes",
+    "number": "68",
+    "logo": ""
+  },
+  {
+    "id": "discoverychannel",
+    "name": "Discovery Channel",
+    "category": "Variedades",
+    "number": "69",
+    "logo": ""
+  },
+  {
+    "id": "discoveryheh",
+    "name": "Discovery Home & Health",
+    "category": "Variedades",
+    "number": "70",
+    "logo": ""
+  },
+  {
+    "id": "discoveryid",
+    "name": "Discovery ID",
+    "category": "Variedades",
+    "number": "71",
+    "logo": ""
+  },
+  {
+    "id": "discoverykids",
+    "name": "Discovery Kids",
+    "category": "Variedades",
+    "number": "72",
+    "logo": ""
+  },
+  {
+    "id": "discoveryscience",
+    "name": "Discovery Science",
+    "category": "Variedades",
+    "number": "73",
+    "logo": ""
+  },
+  {
+    "id": "discoverytheater",
+    "name": "Discovery Theater",
+    "category": "Variedades",
+    "number": "74",
+    "logo": ""
+  },
+  {
+    "id": "discoveryturbo",
+    "name": "Discovery Turbo",
+    "category": "Variedades",
+    "number": "75",
+    "logo": ""
+  },
+  {
+    "id": "discoveryworld",
+    "name": "Discovery World",
+    "category": "Variedades",
+    "number": "76",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus1",
+    "name": "Disney +",
+    "category": "Filmes",
+    "number": "77",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus2",
+    "name": "Disney+ 2",
+    "category": "Filmes",
+    "number": "78",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus3",
+    "name": "Disney+ 3",
+    "category": "Filmes",
+    "number": "79",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus4",
+    "name": "Disney+ 4",
+    "category": "Filmes",
+    "number": "80",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus5",
+    "name": "Disney+ 5",
+    "category": "Filmes",
+    "number": "81",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus6",
+    "name": "Disney+ 6",
+    "category": "Filmes",
+    "number": "82",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus7",
+    "name": "Disney+ 7",
+    "category": "Filmes",
+    "number": "83",
+    "logo": ""
+  },
+  {
+    "id": "disneyplus8",
+    "name": "Disney+ 8",
+    "category": "Filmes",
+    "number": "84",
+    "logo": ""
+  },
+  {
+    "id": "dreamworks",
+    "name": "DreamWorks",
+    "category": "Variedades",
+    "number": "85",
+    "logo": ""
+  },
+  {
+    "id": "dumdum",
+    "name": "DumDum",
+    "category": "Variedades",
+    "number": "86",
+    "logo": ""
+  },
+  {
+    "id": "espn",
+    "name": "ESPN",
+    "category": "Esportes",
+    "number": "87",
+    "logo": ""
+  },
+  {
+    "id": "espn2",
+    "name": "ESPN 2",
+    "category": "Esportes",
+    "number": "88",
+    "logo": ""
+  },
+  {
+    "id": "espn3",
+    "name": "ESPN 3",
+    "category": "Esportes",
+    "number": "89",
+    "logo": ""
+  },
+  {
+    "id": "espn4",
+    "name": "ESPN 4",
+    "category": "Esportes",
+    "number": "90",
+    "logo": ""
+  },
+  {
+    "id": "espn5",
+    "name": "ESPN 5",
+    "category": "Esportes",
+    "number": "91",
+    "logo": ""
+  },
+  {
+    "id": "espn6",
+    "name": "ESPN 6",
+    "category": "Esportes",
+    "number": "92",
+    "logo": ""
+  },
+  {
+    "id": "eurosport",
+    "name": "Eurosport",
+    "category": "Esportes",
+    "number": "93",
+    "logo": ""
+  },
+  {
+    "id": "eurosport2",
+    "name": "Eurosport 2",
+    "category": "Esportes",
+    "number": "94",
+    "logo": ""
+  },
+  {
+    "id": "eventos1",
+    "name": "Eventos",
+    "category": "Variedades",
+    "number": "95",
+    "logo": ""
+  },
+  {
+    "id": "eventos2",
+    "name": "Eventos 2",
+    "category": "Variedades",
+    "number": "96",
+    "logo": ""
+  },
+  {
+    "id": "eventos3",
+    "name": "Eventos 3",
+    "category": "Variedades",
+    "number": "97",
+    "logo": ""
+  },
+  {
+    "id": "eventos4",
+    "name": "Eventos 4",
+    "category": "Variedades",
+    "number": "98",
+    "logo": ""
+  },
+  {
+    "id": "fashiontv",
+    "name": "FashionTV",
+    "category": "Variedades",
+    "number": "99",
+    "logo": ""
+  },
+  {
+    "id": "fifa",
+    "name": "FIFA+",
+    "category": "Esportes",
+    "number": "100",
+    "logo": ""
+  },
+  {
+    "id": "fifa2",
+    "name": "FIFA+ 2",
+    "category": "Esportes",
+    "number": "101",
+    "logo": ""
+  },
+  {
+    "id": "fifa3",
+    "name": "FIFA+ 3",
+    "category": "Esportes",
+    "number": "102",
+    "logo": ""
+  },
+  {
+    "id": "fifa4",
+    "name": "FIFA+ 4",
+    "category": "Esportes",
+    "number": "103",
+    "logo": ""
+  },
+  {
+    "id": "filmarts",
+    "name": "Film&Arts",
+    "category": "Variedades",
+    "number": "104",
+    "logo": ""
+  },
+  {
+    "id": "fishtv",
+    "name": "Fish TV",
+    "category": "Variedades",
+    "number": "105",
+    "logo": ""
+  },
+  {
+    "id": "flohockey",
+    "name": "FloHockey",
+    "category": "Esportes",
+    "number": "106",
+    "logo": ""
+  },
+  {
+    "id": "foodnetwork",
+    "name": "Food Network",
+    "category": "Variedades",
+    "number": "107",
+    "logo": ""
+  },
+  {
+    "id": "foxsports1",
+    "name": "Fox Sports 1",
+    "category": "Esportes",
+    "number": "108",
+    "logo": ""
+  },
+  {
+    "id": "foxsports2",
+    "name": "Fox Sports 2",
+    "category": "Esportes",
+    "number": "109",
+    "logo": ""
+  },
+  {
+    "id": "fueltv",
+    "name": "Fuel TV",
+    "category": "Variedades",
+    "number": "110",
+    "logo": ""
+  },
+  {
+    "id": "futura",
+    "name": "Futura",
+    "category": "Variedades",
+    "number": "111",
+    "logo": ""
+  },
+  {
+    "id": "gazeta",
+    "name": "Gazeta",
+    "category": "Variedades",
+    "number": "112",
+    "logo": ""
+  },
+  {
+    "id": "geekdot",
+    "name": "Geekdot",
+    "category": "Variedades",
+    "number": "113",
+    "logo": ""
+  },
+  {
+    "id": "getv",
+    "name": "GeTV",
+    "category": "Esportes",
+    "number": "114",
+    "logo": ""
+  },
+  {
+    "id": "globoal",
+    "name": "Globo AL",
+    "category": "Globo",
+    "number": "115",
+    "logo": ""
+  },
+  {
+    "id": "globoam",
+    "name": "Globo AM",
+    "category": "Globo",
+    "number": "116",
+    "logo": ""
+  },
+  {
+    "id": "globoba",
+    "name": "Globo BA",
+    "category": "Globo",
+    "number": "117",
+    "logo": ""
+  },
+  {
+    "id": "globodf",
+    "name": "Globo DF",
+    "category": "Globo",
+    "number": "118",
+    "logo": ""
+  },
+  {
+    "id": "globogo",
+    "name": "Globo GO",
+    "category": "Globo",
+    "number": "119",
+    "logo": ""
+  },
+  {
+    "id": "globomg",
+    "name": "Globo MG",
+    "category": "Globo",
+    "number": "120",
+    "logo": ""
+  },
+  {
+    "id": "globoms",
+    "name": "Globo MS",
+    "category": "Globo",
+    "number": "121",
+    "logo": ""
+  },
+  {
+    "id": "globonews",
+    "name": "Globo News",
+    "category": "Notícias",
+    "number": "122",
+    "logo": ""
+  },
+  {
+    "id": "globoplaynovelas",
+    "name": "Globoplay Novelas",
+    "category": "Globo",
+    "number": "123",
+    "logo": ""
+  },
+  {
+    "id": "globorj",
+    "name": "Globo RJ",
+    "category": "Globo",
+    "number": "124",
+    "logo": ""
+  },
+  {
+    "id": "globors",
+    "name": "Globo RS",
+    "category": "Globo",
+    "number": "125",
+    "logo": ""
+  },
+  {
+    "id": "globosp",
+    "name": "Globo SP",
+    "category": "Globo",
+    "number": "126",
+    "logo": ""
+  },
+  {
+    "id": "gloob",
+    "name": "Gloob",
+    "category": "Variedades",
+    "number": "127",
+    "logo": ""
+  },
+  {
+    "id": "gloobinho",
+    "name": "Gloobinho",
+    "category": "Variedades",
+    "number": "128",
+    "logo": ""
+  },
+  {
+    "id": "gnt",
+    "name": "GNT",
+    "category": "Variedades",
+    "number": "129",
+    "logo": ""
+  },
+  {
+    "id": "gospelcartoon",
+    "name": "Gospel Cartoon",
+    "category": "Religiosos",
+    "number": "130",
+    "logo": ""
+  },
+  {
+    "id": "hbo",
+    "name": "HBO",
+    "category": "Filmes",
+    "number": "131",
+    "logo": ""
+  },
+  {
+    "id": "hbo2",
+    "name": "HBO 2",
+    "category": "Filmes",
+    "number": "132",
+    "logo": ""
+  },
+  {
+    "id": "hbofamily",
+    "name": "HBO Family",
+    "category": "Filmes",
+    "number": "133",
+    "logo": ""
+  },
+  {
+    "id": "hbomundi",
+    "name": "HBO Mundi",
+    "category": "Filmes",
+    "number": "134",
+    "logo": ""
+  },
+  {
+    "id": "hboplus",
+    "name": "HBO Plus",
+    "category": "Filmes",
+    "number": "135",
+    "logo": ""
+  },
+  {
+    "id": "hbopop",
+    "name": "HBO Pop",
+    "category": "Filmes",
+    "number": "136",
+    "logo": ""
+  },
+  {
+    "id": "hbosignature",
+    "name": "HBO Signature",
+    "category": "Filmes",
+    "number": "137",
+    "logo": ""
+  },
+  {
+    "id": "hboxtreme",
+    "name": "HBO Xtreme",
+    "category": "Filmes",
+    "number": "138",
+    "logo": ""
+  },
+  {
+    "id": "hgtv",
+    "name": "HGTV",
+    "category": "Variedades",
+    "number": "139",
+    "logo": ""
+  },
+  {
+    "id": "hiltonchannel",
+    "name": "Hilton Channel",
+    "category": "Variedades",
+    "number": "140",
+    "logo": ""
+  },
+  {
+    "id": "history",
+    "name": "History",
+    "category": "Variedades",
+    "number": "141",
+    "logo": ""
+  },
+  {
+    "id": "history2",
+    "name": "History 2",
+    "category": "Variedades",
+    "number": "142",
+    "logo": ""
+  },
+  {
+    "id": "jovempannews",
+    "name": "Jovem Pan News",
+    "category": "Notícias",
+    "number": "143",
+    "logo": ""
+  },
+  {
+    "id": "lacrossetv",
+    "name": "Lacrosse TV",
+    "category": "Esportes",
+    "number": "144",
+    "logo": ""
+  },
+  {
+    "id": "lifetime",
+    "name": "Lifetime",
+    "category": "Variedades",
+    "number": "145",
+    "logo": ""
+  },
+  {
+    "id": "loading",
+    "name": "Loading",
+    "category": "Variedades",
+    "number": "146",
+    "logo": ""
+  },
+  {
+    "id": "max1",
+    "name": "Max",
+    "category": "Filmes",
+    "number": "147",
+    "logo": ""
+  },
+  {
+    "id": "max2",
+    "name": "Max 2",
+    "category": "Filmes",
+    "number": "148",
+    "logo": ""
+  },
+  {
+    "id": "max3",
+    "name": "Max 3",
+    "category": "Filmes",
+    "number": "149",
+    "logo": ""
+  },
+  {
+    "id": "max4",
+    "name": "Max 4",
+    "category": "Filmes",
+    "number": "150",
+    "logo": ""
+  },
+  {
+    "id": "max5",
+    "name": "Max 5",
+    "category": "Filmes",
+    "number": "151",
+    "logo": ""
+  },
+  {
+    "id": "max6",
+    "name": "Max 6",
+    "category": "Filmes",
+    "number": "152",
+    "logo": ""
+  },
+  {
+    "id": "max7",
+    "name": "Max 7",
+    "category": "Filmes",
+    "number": "153",
+    "logo": ""
+  },
+  {
+    "id": "megapix",
+    "name": "Megapix",
+    "category": "Filmes",
+    "number": "154",
+    "logo": ""
+  },
+  {
+    "id": "miamitv",
+    "name": "Miami TV",
+    "category": "Variedades",
+    "number": "155",
+    "logo": ""
+  },
+  {
+    "id": "mlb",
+    "name": "MLB",
+    "category": "Esportes",
+    "number": "156",
+    "logo": ""
+  },
+  {
+    "id": "modoviagem",
+    "name": "Modo Viagem",
+    "category": "Variedades",
+    "number": "157",
+    "logo": ""
+  },
+  {
+    "id": "motorvision",
+    "name": "Motorvision",
+    "category": "Esportes",
+    "number": "158",
+    "logo": ""
+  },
+  {
+    "id": "moviesphere",
+    "name": "MovieSphere",
+    "category": "Filmes",
+    "number": "159",
+    "logo": ""
+  },
+  {
+    "id": "mtv",
+    "name": "MTV",
+    "category": "Variedades",
+    "number": "160",
+    "logo": ""
+  },
+  {
+    "id": "multishow",
+    "name": "Multishow",
+    "category": "Variedades",
+    "number": "161",
+    "logo": ""
+  },
+  {
+    "id": "musicbox",
+    "name": "Music Box",
+    "category": "Variedades",
+    "number": "162",
+    "logo": ""
+  },
+  {
+    "id": "mytimemovienetwork",
+    "name": "MyTime Movie Network",
+    "category": "Filmes",
+    "number": "163",
+    "logo": ""
+  },
+  {
+    "id": "nbaleaguepass",
+    "name": "NBA League Pass 1",
+    "category": "Esportes",
+    "number": "164",
+    "logo": ""
+  },
+  {
+    "id": "nbaleaguepass2",
+    "name": "NBA League Pass 2",
+    "category": "Esportes",
+    "number": "165",
+    "logo": ""
+  },
+  {
+    "id": "nbaleaguepass3",
+    "name": "NBA League Pass 3",
+    "category": "Esportes",
+    "number": "166",
+    "logo": ""
+  },
+  {
+    "id": "nbaleaguepass4",
+    "name": "NBA League Pass 4",
+    "category": "Esportes",
+    "number": "167",
+    "logo": ""
+  },
+  {
+    "id": "nbaleaguepass5",
+    "name": "NBA League Pass 5",
+    "category": "Esportes",
+    "number": "168",
+    "logo": ""
+  },
+  {
+    "id": "nbaleaguepass6",
+    "name": "NBA League Pass 6",
+    "category": "Esportes",
+    "number": "169",
+    "logo": ""
+  },
+  {
+    "id": "nbatv",
+    "name": "NBA TV",
+    "category": "Esportes",
+    "number": "170",
+    "logo": ""
+  },
+  {
+    "id": "nhlnetwork",
+    "name": "NHL Network",
+    "category": "Esportes",
+    "number": "171",
+    "logo": ""
+  },
+  {
+    "id": "nickonline",
+    "name": "Nickonline",
+    "category": "Variedades",
+    "number": "172",
+    "logo": ""
+  },
+  {
+    "id": "nsports",
+    "name": "N Sports",
+    "category": "Esportes",
+    "number": "173",
+    "logo": ""
+  },
+  {
+    "id": "nsports2",
+    "name": "N Sports 2",
+    "category": "Esportes",
+    "number": "174",
+    "logo": ""
+  },
+  {
+    "id": "nsports3",
+    "name": "N Sports 3",
+    "category": "Esportes",
+    "number": "175",
+    "logo": ""
+  },
+  {
+    "id": "paramount",
+    "name": "Paramount+",
+    "category": "Filmes",
+    "number": "176",
+    "logo": ""
+  },
+  {
+    "id": "paramount2",
+    "name": "Paramount+ 2",
+    "category": "Filmes",
+    "number": "177",
+    "logo": ""
+  },
+  {
+    "id": "paramount3",
+    "name": "Paramount+ 3",
+    "category": "Filmes",
+    "number": "178",
+    "logo": ""
+  },
+  {
+    "id": "paramount4",
+    "name": "Paramount+ 4",
+    "category": "Filmes",
+    "number": "179",
+    "logo": ""
+  },
+  {
+    "id": "playtv",
+    "name": "Play TV",
+    "category": "Variedades",
+    "number": "180",
+    "logo": ""
+  },
+  {
+    "id": "premiere",
+    "name": "Premiere 1",
+    "category": "Esportes",
+    "number": "181",
+    "logo": ""
+  },
+  {
+    "id": "premiere-2",
+    "name": "Premiere 2",
+    "category": "Esportes",
+    "number": "182",
+    "logo": ""
+  },
+  {
+    "id": "premiere-3",
+    "name": "Premiere 3",
+    "category": "Esportes",
+    "number": "183",
+    "logo": ""
+  },
+  {
+    "id": "premiere-4",
+    "name": "Premiere 4",
+    "category": "Esportes",
+    "number": "184",
+    "logo": ""
+  },
+  {
+    "id": "premiere-5",
+    "name": "Premiere 5",
+    "category": "Esportes",
+    "number": "185",
+    "logo": ""
+  },
+  {
+    "id": "premiere-6",
+    "name": "Premiere 6",
+    "category": "Esportes",
+    "number": "186",
+    "logo": ""
+  },
+  {
+    "id": "premiere-7",
+    "name": "Premiere 7",
+    "category": "Esportes",
+    "number": "187",
+    "logo": ""
+  },
+  {
+    "id": "premiere-8",
+    "name": "Premiere 8",
+    "category": "Esportes",
+    "number": "188",
+    "logo": ""
+  },
+  {
+    "id": "primebox",
+    "name": "Prime Box",
+    "category": "Variedades",
+    "number": "189",
+    "logo": ""
+  },
+  {
+    "id": "primevideo",
+    "name": "Prime Video",
+    "category": "Filmes",
+    "number": "190",
+    "logo": ""
+  },
+  {
+    "id": "primevideo2",
+    "name": "Prime Video 2",
+    "category": "Filmes",
+    "number": "191",
+    "logo": ""
+  },
+  {
+    "id": "primevideo3",
+    "name": "Prime Video 3",
+    "category": "Filmes",
+    "number": "192",
+    "logo": ""
+  },
+  {
+    "id": "primevideo4",
+    "name": "Prime Video 4",
+    "category": "Filmes",
+    "number": "193",
+    "logo": ""
+  },
+  {
+    "id": "realmadridtv",
+    "name": "Real Madrid TV",
+    "category": "Variedades",
+    "number": "194",
+    "logo": ""
+  },
+  {
+    "id": "recordmt",
+    "name": "Record MT",
+    "category": "Record",
+    "number": "195",
+    "logo": ""
+  },
+  {
+    "id": "recordnews",
+    "name": "Record News",
+    "category": "Notícias",
+    "number": "196",
+    "logo": ""
+  },
+  {
+    "id": "recordpb",
+    "name": "Record PB",
+    "category": "Record",
+    "number": "197",
+    "logo": ""
+  },
+  {
+    "id": "recordrn",
+    "name": "Record RN",
+    "category": "Record",
+    "number": "198",
+    "logo": ""
+  },
+  {
+    "id": "recordro",
+    "name": "Record RO",
+    "category": "Record",
+    "number": "199",
+    "logo": ""
+  },
+  {
+    "id": "recordsp",
+    "name": "Record SP",
+    "category": "Record",
+    "number": "200",
+    "logo": ""
+  },
+  {
+    "id": "redbulltv",
+    "name": "Red Bull TV",
+    "category": "Variedades",
+    "number": "201",
+    "logo": ""
+  },
+  {
+    "id": "redebrasil",
+    "name": "Rede Brasil",
+    "category": "Variedades",
+    "number": "202",
+    "logo": ""
+  },
+  {
+    "id": "redegospel",
+    "name": "Rede Gospel",
+    "category": "Religiosos",
+    "number": "203",
+    "logo": ""
+  },
+  {
+    "id": "redeminas",
+    "name": "Rede Minas",
+    "category": "Variedades",
+    "number": "204",
+    "logo": ""
+  },
+  {
+    "id": "redeseculo21",
+    "name": "Rede Século 21",
+    "category": "Religiosos",
+    "number": "205",
+    "logo": ""
+  },
+  {
+    "id": "redesuper",
+    "name": "Rede Super",
+    "category": "Religiosos",
+    "number": "206",
+    "logo": ""
+  },
+  {
+    "id": "redetv",
+    "name": "RedeTV",
+    "category": "Variedades",
+    "number": "207",
+    "logo": ""
+  },
+  {
+    "id": "redevida",
+    "name": "Rede Vida",
+    "category": "Religiosos",
+    "number": "208",
+    "logo": ""
+  },
+  {
+    "id": "runtime",
+    "name": "RunTime",
+    "category": "Variedades",
+    "number": "209",
+    "logo": ""
+  },
+  {
+    "id": "sbt",
+    "name": "SBT",
+    "category": "SBT",
+    "number": "210",
+    "logo": ""
+  },
+  {
+    "id": "sbtkids",
+    "name": "SBT Kids",
+    "category": "SBT",
+    "number": "211",
+    "logo": ""
+  },
+  {
+    "id": "sbtnews",
+    "name": "SBT News",
+    "category": "Notícias",
+    "number": "212",
+    "logo": ""
+  },
+  {
+    "id": "sbtnovelas",
+    "name": "SBT Novelas",
+    "category": "SBT",
+    "number": "213",
+    "logo": ""
+  },
+  {
+    "id": "sbtpi",
+    "name": "SBT PI",
+    "category": "SBT",
+    "number": "214",
+    "logo": ""
+  },
+  {
+    "id": "sbtraiz",
+    "name": "SBT Raiz",
+    "category": "SBT",
+    "number": "215",
+    "logo": ""
+  },
+  {
+    "id": "seriesclassic",
+    "name": "Séries Classic",
+    "category": "Variedades",
+    "number": "216",
+    "logo": ""
+  },
+  {
+    "id": "sesctv",
+    "name": "SescTV",
+    "category": "Variedades",
+    "number": "217",
+    "logo": ""
+  },
+  {
+    "id": "sony",
+    "name": "Sony",
+    "category": "Variedades",
+    "number": "218",
+    "logo": ""
+  },
+  {
+    "id": "sonymovies",
+    "name": "Sony Movies",
+    "category": "Filmes",
+    "number": "219",
+    "logo": ""
+  },
+  {
+    "id": "sonyone",
+    "name": "Sony One",
+    "category": "Variedades",
+    "number": "220",
+    "logo": ""
+  },
+  {
+    "id": "space",
+    "name": "Space",
+    "category": "Variedades",
+    "number": "221",
+    "logo": ""
+  },
+  {
+    "id": "spark-tv-luz-e-amor",
+    "name": "Spark Tv Luz e Amor",
+    "category": "Religiosos",
+    "number": "222",
+    "logo": ""
+  },
+  {
+    "id": "sporttvplus",
+    "name": "Sport TV +",
+    "category": "Esportes",
+    "number": "223",
+    "logo": ""
+  },
+  {
+    "id": "sportv",
+    "name": "SporTV",
+    "category": "Esportes",
+    "number": "224",
+    "logo": ""
+  },
+  {
+    "id": "sportv2",
+    "name": "SporTV 2",
+    "category": "Esportes",
+    "number": "225",
+    "logo": ""
+  },
+  {
+    "id": "sportv3",
+    "name": "SporTV 3",
+    "category": "Esportes",
+    "number": "226",
+    "logo": ""
+  },
+  {
+    "id": "sportv4",
+    "name": "SporTV 4",
+    "category": "Esportes",
+    "number": "227",
+    "logo": ""
+  },
+  {
+    "id": "sportynet",
+    "name": "SportyNet",
+    "category": "Esportes",
+    "number": "228",
+    "logo": ""
+  },
+  {
+    "id": "sportynet2",
+    "name": "SportyNet 2",
+    "category": "Esportes",
+    "number": "229",
+    "logo": ""
+  },
+  {
+    "id": "sportynet3",
+    "name": "SportyNet 3",
+    "category": "Esportes",
+    "number": "230",
+    "logo": ""
+  },
+  {
+    "id": "studiouniversal",
+    "name": "Studio Universal",
+    "category": "Filmes",
+    "number": "231",
+    "logo": ""
+  },
+  {
+    "id": "tcm",
+    "name": "TCM",
+    "category": "Filmes",
+    "number": "232",
+    "logo": ""
+  },
+  {
+    "id": "telecineaction",
+    "name": "Telecine Action",
+    "category": "Filmes",
+    "number": "233",
+    "logo": ""
+  },
+  {
+    "id": "telecinecult",
+    "name": "Telecine Cult",
+    "category": "Filmes",
+    "number": "234",
+    "logo": ""
+  },
+  {
+    "id": "telecinefun",
+    "name": "Telecine Fun",
+    "category": "Filmes",
+    "number": "235",
+    "logo": ""
+  },
+  {
+    "id": "telecinepipoca",
+    "name": "Telecine Pipoca",
+    "category": "Filmes",
+    "number": "236",
+    "logo": ""
+  },
+  {
+    "id": "telecinepremium",
+    "name": "Telecine Premium",
+    "category": "Filmes",
+    "number": "237",
+    "logo": ""
+  },
+  {
+    "id": "telecinetouch",
+    "name": "Telecine Touch",
+    "category": "Filmes",
+    "number": "238",
+    "logo": ""
+  },
+  {
+    "id": "tennischannel",
+    "name": "Tennis Channel",
+    "category": "Esportes",
+    "number": "239",
+    "logo": ""
+  },
+  {
+    "id": "terraviva",
+    "name": "Terraviva",
+    "category": "Variedades",
+    "number": "240",
+    "logo": ""
+  },
+  {
+    "id": "tlc",
+    "name": "TLC",
+    "category": "Variedades",
+    "number": "241",
+    "logo": ""
+  },
+  {
+    "id": "tnt",
+    "name": "TNT",
+    "category": "Variedades",
+    "number": "242",
+    "logo": ""
+  },
+  {
+    "id": "tntnovelas",
+    "name": "TNT Novelas",
+    "category": "Variedades",
+    "number": "243",
+    "logo": ""
+  },
+  {
+    "id": "tntseries",
+    "name": "TNT Series",
+    "category": "Variedades",
+    "number": "244",
+    "logo": ""
+  },
+  {
+    "id": "tooncast",
+    "name": "Tooncast",
+    "category": "Variedades",
+    "number": "245",
+    "logo": ""
+  },
+  {
+    "id": "toon-goggles",
+    "name": "Toon Goggles",
+    "category": "Variedades",
+    "number": "246",
+    "logo": ""
+  },
+  {
+    "id": "tracebrasil",
+    "name": "Trace Brasil",
+    "category": "Variedades",
+    "number": "247",
+    "logo": ""
+  },
+  {
+    "id": "travelbox",
+    "name": "Travel Box",
+    "category": "Variedades",
+    "number": "248",
+    "logo": ""
+  },
+  {
+    "id": "tvalego",
+    "name": "TV Alego",
+    "category": "Notícias",
+    "number": "249",
+    "logo": ""
+  },
+  {
+    "id": "tvalmg",
+    "name": "TV ALMG",
+    "category": "Notícias",
+    "number": "250",
+    "logo": ""
+  },
+  {
+    "id": "tvaparecida",
+    "name": "TV Aparecida",
+    "category": "Religiosos",
+    "number": "251",
+    "logo": ""
+  },
+  {
+    "id": "tvbrasil",
+    "name": "TV Brasil",
+    "category": "Variedades",
+    "number": "252",
+    "logo": ""
+  },
+  {
+    "id": "tvcamara",
+    "name": "TV Câmara",
+    "category": "Notícias",
+    "number": "253",
+    "logo": ""
+  },
+  {
+    "id": "tvcultura",
+    "name": "TV Cultura",
+    "category": "Variedades",
+    "number": "254",
+    "logo": ""
+  },
+  {
+    "id": "tvescola",
+    "name": "TV Escola",
+    "category": "Variedades",
+    "number": "255",
+    "logo": ""
+  },
+  {
+    "id": "tvevangelizar",
+    "name": "TV Evangelizar",
+    "category": "Religiosos",
+    "number": "256",
+    "logo": ""
+  },
+  {
+    "id": "tvkidmais",
+    "name": "TV KIDMAIS",
+    "category": "Variedades",
+    "number": "257",
+    "logo": ""
+  },
+  {
+    "id": "tvmaanaim",
+    "name": "TV Maanaim",
+    "category": "Religiosos",
+    "number": "258",
+    "logo": ""
+  },
+  {
+    "id": "tvnovotempo",
+    "name": "TV Novo Tempo",
+    "category": "Religiosos",
+    "number": "259",
+    "logo": ""
+  },
+  {
+    "id": "tvpaieterno",
+    "name": "TV Pai Eterno",
+    "category": "Religiosos",
+    "number": "260",
+    "logo": ""
+  },
+  {
+    "id": "tvratimbum",
+    "name": "TV Rá Tim Bum",
+    "category": "Variedades",
+    "number": "261",
+    "logo": ""
+  },
+  {
+    "id": "ufcfightpass",
+    "name": "UFC Fight Pass",
+    "category": "Esportes",
+    "number": "262",
+    "logo": ""
+  },
+  {
+    "id": "universalpremiere",
+    "name": "Universal Premiere",
+    "category": "Filmes",
+    "number": "263",
+    "logo": ""
+  },
+  {
+    "id": "universalreality",
+    "name": "Universal Reality",
+    "category": "Variedades",
+    "number": "264",
+    "logo": ""
+  },
+  {
+    "id": "universaltv",
+    "name": "Universal TV",
+    "category": "Variedades",
+    "number": "265",
+    "logo": ""
+  },
+  {
+    "id": "usa",
+    "name": "USA",
+    "category": "Variedades",
+    "number": "266",
+    "logo": ""
+  },
+  {
+    "id": "warner",
+    "name": "Warner",
+    "category": "Variedades",
+    "number": "267",
+    "logo": ""
+  },
+  {
+    "id": "winsports",
+    "name": "Win Sports",
+    "category": "Esportes",
+    "number": "268",
+    "logo": ""
+  },
+  {
+    "id": "woohoo",
+    "name": "Woohoo",
+    "category": "Variedades",
+    "number": "269",
+    "logo": ""
+  },
+  {
+    "id": "xsports",
+    "name": "XSports",
+    "category": "Esportes",
+    "number": "270",
+    "logo": ""
+  },
+  {
+    "id": "xtremetv",
+    "name": "XTREME TV",
+    "category": "Variedades",
+    "number": "271",
+    "logo": ""
+  },
+  {
+    "id": "animetv",
+    "name": "AnimeTV",
+    "category": "Variedades",
+    "number": "272",
+    "logo": ""
+  },
+  {
+    "id": "retrocartoon",
+    "name": "Retrô Cartoon",
+    "category": "Variedades",
+    "number": "273",
+    "logo": ""
+  },
+  {
+    "id": "tv-classicos",
+    "name": "TV Clássicos",
+    "category": "Variedades",
+    "number": "274",
+    "logo": ""
+  }
+]
