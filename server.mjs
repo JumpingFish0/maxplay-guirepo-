@@ -57,6 +57,51 @@ async function handleVod(req){
  }catch(e){return vodReply({error:signal.aborted?"Tempo limite de conexão com addon.":String(e.message||"Falha no addon").replace(/https?:\/\/\S+/g,"[URL]")},502);}
 }
 
+
+const rokuPublicChannels=[
+ {id:"tvbrasil",name:"TV Brasil",category:"TV pública",url:"https://tvbrasil-stream.ebc.com.br/index.m3u8",format:"hls"},
+ {id:"tvcamara",name:"TV Câmara",category:"Legislativo",url:"https://stream3.camara.gov.br/tv1/manifest.m3u8",format:"hls"},
+ {id:"tvsenado",name:"TV Senado",category:"Legislativo",url:"https://stream3.camara.gov.br/tvsenado/manifest.m3u8",format:"hls"},
+ {id:"tvcultura",name:"TV Cultura",category:"Educação",url:"https://player-tvcultura.stream.uol.com.br/live/tvcultura.m3u8",format:"hls"},
+ {id:"tvevangelizar",name:"TV Evangelizar",category:"Religiosos",url:"https://5f593df7851db.streamlock.net/evangelizar/tv/playlist.m3u8",format:"hls"}
+];
+let publicMemo=null,publicTask=null;
+async function checkPublicChannel(c){
+ try{
+  const signal=AbortSignal.timeout(6500);
+  let u=new URL(c.url);
+  for(let i=0;i<3;i++){
+   const r=await fetch(u,{signal,redirect:"follow"});
+   if(!r.ok){await r.body?.cancel();throw Error("HTTP "+r.status);}
+   const reader=r.body.getReader();let bytes=0;let parts=[];
+   try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>256000)throw Error("playlist extensa");parts.push(Buffer.from(value));}}finally{await reader.cancel().catch(()=>{});}
+   const txt=Buffer.concat(parts).toString("utf8");
+   if(!txt.trimStart().startsWith("#EXTM3U"))throw Error("não é HLS");
+   if(txt.includes("#EXT-X-ENDLIST"))throw Error("sinal encerrado");
+   if(txt.includes("#EXTINF:")&&txt.includes("#EXT-X-TARGETDURATION")){
+    if(!txt.split(/\r?\n/).some(x=>x.trim()&&!x.startsWith("#")))throw Error("playlist sem segmentos");
+    console.info("[Roku public HLS]",c.id,"playlist live OK");return c;
+   }
+   const lines=txt.split(/\r?\n/).map(x=>x.trim());
+   const ix=lines.findIndex(x=>x.startsWith("#EXT-X-STREAM-INF"));
+   if(ix<0||!lines[ix+1]||lines[ix+1].startsWith("#"))throw Error("sem variante HLS");
+   u=new URL(lines[ix+1],r.url);if(u.protocol!=="https:")throw Error("variante não HTTPS");
+  }
+  throw Error("sem playlist de mídia");
+ }catch(e){console.warn("[Roku public HLS]",c.id,String(e.message).slice(0,100));return null;}
+}
+async function refreshPublicChannels(){
+ if(publicMemo&&Date.now()-publicMemo.at<120000)return publicMemo;
+ if(!publicTask)publicTask=(async()=>{const channels=(await Promise.all(rokuPublicChannels.map(checkPublicChannel))).filter(Boolean);return publicMemo={channels,at:Date.now()};})();
+ try{return await publicTask;}finally{publicTask=null;}
+}
+async function handlePublicRoku(req){
+ if(new URL(req.url).pathname!=="/roku-live/catalog.json")return null;
+ if(req.method!=="GET"&&req.method!=="HEAD")return vodReply({error:"Método inválido"},405);
+ const data=await refreshPublicChannels();return vodReply({channels:data.channels,checkedAt:new Date(data.at).toISOString(),totalCandidates:rokuPublicChannels.length});
+}
+void refreshPublicChannels().catch(()=>{});
+
 const PORT = Number(process.env.PORT || 7000);
 const HOST = process.env.HOST || "0.0.0.0";
 
@@ -80,7 +125,7 @@ const server = http.createServer(async (req, res) => {
       headers: req.headers,
       ...(requestBody !== undefined ? {body:requestBody} : {})
     });
-    const webRes = (rokuRoute ? await handleRoku(webReq) : null) || await handleVod(webReq) || await handleMaxPlay(webReq) || await handleRequest(webReq);
+    const webRes = await handlePublicRoku(webReq) || (rokuRoute ? await handleRoku(webReq) : null) || await handleVod(webReq) || await handleMaxPlay(webReq) || await handleRequest(webReq);
     const outHeaders = {};
     webRes.headers.forEach((v, k) => {
       outHeaders[k] = v;
