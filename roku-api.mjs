@@ -95,6 +95,46 @@ function cinemaCategories(){
 function movies(m){const own=movieCategories(m,"addon");return own.length?own:movieCategories(cinemaCategories(),"metadata");}
 function item(x){return {id:String(x.id||""),name:String(x.name||x.title||""),poster:https(x.poster),kind:"movie"}}
 function format(s){const url=https(s.url);if(!url)return "";const ext=new URL(url).pathname.toLowerCase();const mime=String(s.mime||s.mimeType||"").toLowerCase(),f=String(s.format||s.type||"").toLowerCase();if(mime.startsWith("audio/")||/\.(mp3|aac|m4a|flac|wav|ogg|opus)$/.test(ext)||s.behaviorHints?.proxyHeaders)return "";if(ext.endsWith(".m3u8")||["hls","m3u8"].includes(f)||mime.includes("mpegurl"))return "hls";if(ext.endsWith(".mp4")||f==="mp4"||mime.startsWith("video/mp4"))return "mp4";return ""}
+
+let liveMemo=null,liveTask=null;
+async function liveCatalog(){
+ if(liveMemo&&Date.now()-liveMemo.at<120000)return liveMemo;
+ if(!liveTask)liveTask=(async()=>{
+  const {xtreamApi}=await import("./xtream.mjs");
+  const [cs,ls]=await Promise.all([xtreamApi({action:"get_live_categories"}),xtreamApi({action:"get_live_streams"})]);
+  if(!Array.isArray(ls.data))throw Error("Catálogo Xtream indisponível.");
+  const names=new Map((Array.isArray(cs.data)?cs.data:[]).map(c=>[String(c.category_id),String(c.category_name||"Outros").slice(0,120)]));
+  const seen=new Set(),items=[];
+  for(const r of ls.data){
+   const id=String(r?.stream_id??"");if(!/^\d{1,18}$/.test(id)||seen.has(id))continue;
+   seen.add(id);const categoryId=String(r.category_id||"other");
+   items.push({id,name:String(r.name||"Canal").slice(0,200),poster:https(r.stream_icon),categoryId,category:names.get(categoryId)||"Outros",kind:"live"});
+  }
+  const groups=new Map();
+  for(const c of items){const old=groups.get(c.categoryId)||{id:c.categoryId,name:c.category,count:0};old.count++;groups.set(c.categoryId,old);}
+  const cats=[{id:"all",name:"Todos os canais",count:items.length},...groups.values()];
+  return liveMemo={at:Date.now(),items,cats,ids:seen};
+ })();
+ try{return await liveTask;}finally{liveTask=null;}
+}
+async function liveAction(p){
+ const data=await liveCatalog();
+ if(p.action==="livecats")return reply({catalogs:data.cats,total:data.items.length});
+ if(p.action==="livechannels"){
+  const id=String(p.id||"all"),q=String(p.q||"").trim().slice(0,150).toLowerCase();
+  const offset=Math.max(0,Math.min(200000,Math.floor(Number(p.skip)||0)));
+  const filtered=data.items.filter(c=>(id==="all"||c.categoryId===id)&&(!q||c.name.toLowerCase().includes(q)));
+  const items=filtered.slice(offset,offset+100);return reply({items,more:offset+items.length<filtered.length,next:offset+items.length,total:filtered.length});
+ }
+ const id=String(p.id||"");
+ if(!data.ids.has(id))return reply({error:"Canal indisponível. Atualize o catálogo."},404);
+ const {xtreamPlaybackUrl}=await import("./xtream.mjs");
+ const ref=await xtreamPlaybackUrl("live",id,"m3u8");
+ if(!ref)return reply({error:"Não foi possível preparar o HLS."},502);
+ const url=new URL(ref,"https://maxplay-guirepo.onrender.com").href;
+ return reply({name:data.items.find(c=>c.id===id).name,streams:[{url,format:"hls"}]});
+}
+
 export async function handleRoku(req){
  const path=new URL(req.url).pathname;if(!["/roku-api.php","/roku-vincular"].includes(path))return null;
  if(req.method==="GET")return path==="/roku-api.php"?reply({ok:true,service:"Max Play Roku",configured:!!key()},200):html("<h1>Max Play Roku</h1><p>Gere seu código no site Max Play.</p>");
@@ -119,6 +159,7 @@ export async function handleRoku(req){
  }
  const user=token(p.token);if(!user)return reply({error:"Sessão expirada. Vincule novamente."},401);
  if(p.action==="session"||p.action==="logout")return reply({ok:true});
+ if(["livecats","livechannels","liveplay"].includes(p.action))return await liveAction(p);
  if(p.action==="history")return reply({items:history.get(user.sub)||[]});
  const a=await manifest(),cats=movies(a.m);
  if(p.action==="moviecats")return reply({catalogs:cats});
