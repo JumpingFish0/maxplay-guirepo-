@@ -17,7 +17,7 @@ def prepare_clip():
     if hashlib.sha1(data).hexdigest()!=SOURCE_SHA1:raise RuntimeError("Open clip source download integrity check failed")
     raw.write_bytes(data)
     temp=WORK/"clip.tmp.webm"
-    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf","scale=320:240:force_original_aspect_ratio=decrease,setsar=1","-r","12","-c:v","libvpx","-threads","1","-deadline","realtime","-cpu-used","8","-b:v","240k","-c:a","libopus","-b:a","48k",str(temp)],check=True,timeout=90)
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-threads","1","-i",str(raw),"-map","0:v:0","-map","0:a:0","-vf","scale=320:180:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1","-r","8","-c:v","libvpx","-threads","1","-deadline","realtime","-cpu-used","8","-b:v","240k","-c:a","libopus","-b:a","48k",str(temp)],check=True,timeout=90)
     temp.replace(CLIP)
     print("[MaxPlay HLS] Open licensed clip downloaded and prepared",flush=True)
 LOCK=threading.RLock()
@@ -28,10 +28,10 @@ def playlist_ready():
     try:
         if state["phase"]!="running":return False
         p=OUT/"index.m3u8"
-        if time.time()-p.stat().st_mtime>=25:return False
+        if time.time()-p.stat().st_mtime>=30:return False
         text=p.read_text()
         segments=[line.strip() for line in text.splitlines() if line.startswith("seg-") and line.endswith(".ts")]
-        return text.startswith("#EXTM3U") and len(segments)>=2 and all((OUT/name).is_file() for name in segments)
+        return text.startswith("#EXTM3U") and len(segments)>=3 and all((OUT/name).is_file() for name in segments)
     except (OSError,UnicodeError):return False
 def ready():
     return playlist_ready() and state["videoVerified"] and state["audioVerified"]
@@ -65,7 +65,7 @@ def capture():
         sock=WORK/"pulse.sock";sock.unlink(missing_ok=True)
         runtime=WORK/"runtime";runtime.mkdir(mode=0o700,exist_ok=True)
         env=os.environ.copy();env.update(DISPLAY=":91",XDG_RUNTIME_DIR=str(runtime),PULSE_SERVER="unix:"+str(sock))
-        x=spawn(children,["Xvfb",":91","-screen","0","426x240x24","-nolisten","tcp"],env)
+        x=spawn(children,["Xvfb",":91","-screen","0","320x180x24","-nolisten","tcp"],env)
         time.sleep(1);check(x,"Xvfb")
         pulse=spawn(children,["pulseaudio","--daemonize=no","--exit-idle-time=-1","-n","-L","module-native-protocol-unix socket="+str(sock),"-L","module-null-sink sink_name=maxplay rate=48000"],env)
         for _ in range(80):
@@ -73,14 +73,14 @@ def capture():
             if sock.exists():break
             time.sleep(.1)
         subprocess.run(["pactl","set-default-sink","maxplay"],env=env,check=True,timeout=5)
-        browser=spawn(children,["chromium","--disable-dev-shm-usage","--disable-translate","--disable-features=Translate,TranslateUI","--no-first-run","--no-default-browser-check","--disable-session-crashed-bubble","--autoplay-policy=no-user-gesture-required","--kiosk","--window-size=426,240","--user-data-dir="+str(profile),f"http://127.0.0.1:{PORT}/demo?nonce="+state["nonce"]],env)
+        browser=spawn(children,["chromium","--disable-dev-shm-usage","--disable-background-networking","--disable-component-update","--disable-sync","--disable-extensions","--disable-smooth-scrolling","--no-first-run","--disable-translate","--disable-features=Translate,TranslateUI","--no-default-browser-check","--disable-session-crashed-bubble","--autoplay-policy=no-user-gesture-required","--kiosk","--window-size=320,180","--user-data-dir="+str(profile),f"http://127.0.0.1:{PORT}/demo?nonce="+state["nonce"]],env)
         time.sleep(4);check(browser,"Chromium")
         deadline=time.monotonic()+25
         while not state["browserPageConfirmed"] and time.monotonic()<deadline:
             check(browser,"Chromium");time.sleep(.25)
         if not state["browserPageConfirmed"]:raise RuntimeError("Bundled browser page did not confirm loading")
         print("[MaxPlay HLS] Licensed clip browser playback confirmed",flush=True)
-        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","426x240","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-vf","setpts=N/(8*TB),format=yuv420p","-af","asetpts=N/SR/TB","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","240k","-maxrate","320k","-bufsize","640k","-g","16","-keyint_min","16","-force_key_frames","expr:gte(t,n_forced*2)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","64k","-ar","48000","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","2","-hls_list_size","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
+        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","320x180","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-map","0:v:0","-map","1:a:0","-vf","fps=8,format=yuv420p","-af","aresample=async=1000:first_pts=0","-r","8","-fps_mode","cfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-profile:v","baseline","-level:v","3.0","-b:v","180k","-maxrate","240k","-bufsize","480k","-g","32","-keyint_min","32","-force_key_frames","expr:gte(t,n_forced*4)","-sc_threshold","0","-c:a","aac","-ac","2","-b:a","48k","-ar","44100","-muxpreload","0","-muxdelay","0","-f","hls","-hls_time","4","-hls_list_size","8","-hls_delete_threshold","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
         with LOCK:state["phase"]="running"
         logged=False
         last_ready=time.monotonic()
@@ -90,7 +90,7 @@ def capture():
                 if not logged:
                     try:
                         if verify_segment():
-                            print("[MaxPlay HLS] A/V verified",json.dumps(state["videoDetails"]),flush=True);logged=True
+                            print("[MaxPlay HLS] A/V verified (low CPU profile)",json.dumps(state["videoDetails"]),flush=True);logged=True
                     except (OSError,ValueError,subprocess.SubprocessError) as e:
                         print("[MaxPlay HLS] A/V probe retry",str(e)[:150],flush=True)
                 if logged:last_ready=time.monotonic()
