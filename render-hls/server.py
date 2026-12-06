@@ -6,12 +6,18 @@ BASE=(os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("PUBLIC_BASE") or 
 WORK=pathlib.Path(tempfile.mkdtemp(prefix="maxplay-hls-"))
 OUT=WORK/"hls"; OUT.mkdir()
 LOCK=threading.RLock()
-state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":""}
+state={"phase":"idle","error":"","last":0.0,"browserPageConfirmed":False,"nonce":"","failedAt":0.0}
 job=None
 stop=threading.Event()
 def ready():
-    try:return state["phase"]=="running" and time.time()-(OUT/"index.m3u8").stat().st_mtime<20
-    except OSError:return False
+    try:
+        if state["phase"]!="running":return False
+        p=OUT/"index.m3u8"
+        if time.time()-p.stat().st_mtime>=25:return False
+        text=p.read_text()
+        segments=[line.strip() for line in text.splitlines() if line.startswith("seg-") and line.endswith(".ts")]
+        return text.startswith("#EXTM3U") and len(segments)>=2 and all((OUT/name).is_file() for name in segments)
+    except (OSError,UnicodeError):return False
 def spawn(children,args,env):
     p=subprocess.Popen(args,env=env,stdout=subprocess.DEVNULL,stderr=sys.stderr)
     children.append(p);return p
@@ -40,17 +46,21 @@ def capture():
             check(browser,"Chromium");time.sleep(.25)
         if not state["browserPageConfirmed"]:raise RuntimeError("Bundled browser page did not confirm loading")
         print("[MaxPlay HLS] Own browser demo loaded",flush=True)
-        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","128","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","426x240","-i",":91.0","-thread_queue_size","128","-f","pulse","-i","maxplay.monitor","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-b:v","240k","-maxrate","320k","-bufsize","640k","-g","16","-keyint_min","16","-sc_threshold","0","-c:a","aac","-b:a","64k","-ar","48000","-f","hls","-hls_time","2","-hls_list_size","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
+        ff=spawn(children,["ffmpeg","-hide_banner","-loglevel","warning","-nostdin","-thread_queue_size","64","-f","x11grab","-draw_mouse","0","-framerate","8","-video_size","426x240","-i",":91.0","-thread_queue_size","64","-f","pulse","-i","maxplay.monitor","-vf","setpts=PTS-STARTPTS","-af","aresample=async=1000:first_pts=0","-fps_mode","vfr","-c:v","libx264","-threads","1","-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-b:v","240k","-maxrate","320k","-bufsize","640k","-g","16","-keyint_min","16","-sc_threshold","0","-c:a","aac","-b:a","64k","-ar","48000","-f","hls","-hls_time","2","-hls_list_size","6","-hls_flags","delete_segments+independent_segments+temp_file","-hls_start_number_source","epoch","-hls_segment_filename",str(OUT/"seg-%d.ts"),str(OUT/"index.m3u8")],env)
         with LOCK:state["phase"]="running"
         logged=False
+        last_ready=time.monotonic()
         while not stop.is_set() and time.monotonic()-state["last"]<90:
             check(ff,"FFmpeg");check(browser,"Chromium");check(pulse,"PulseAudio")
-            if ready() and not logged:
-                print("[MaxPlay HLS] HLS playlist generated",flush=True);logged=True
+            if ready():
+                last_ready=time.monotonic()
+                if not logged:
+                    print("[MaxPlay HLS] HLS playlist generated",flush=True);logged=True
+            elif time.monotonic()-last_ready>45:raise RuntimeError("HLS segments stalled")
             time.sleep(.5)
         with LOCK:state["phase"]="stopping"
     except Exception as e:
-        with LOCK:state["error"]=str(e)[:200];state["phase"]="failed"
+        with LOCK:state["error"]=str(e)[:200];state["phase"]="failed";state["failedAt"]=time.monotonic()
         print("[MaxPlay HLS] capture failed:",state["error"],flush=True)
     finally:
         for p in reversed(children):
@@ -63,15 +73,17 @@ def capture():
 def start():
     global job
     with LOCK:
-        previous=state["last"];state["last"]=time.monotonic()
+        state["last"]=time.monotonic()
         if job and job.is_alive():return
-        if state["phase"]=="failed" and state["last"]-previous<30:return
+        if state["phase"]=="failed" and state["last"]-state["failedAt"]<15:return
         state.update(phase="starting",error="",browserPageConfirmed=False,nonce=secrets.token_urlsafe(24))
         job=threading.Thread(target=capture,daemon=True);job.start()
 class Handler(http.server.BaseHTTPRequestHandler):
     def data(self,body,ctype="application/json",status=200):
         if not isinstance(body,bytes):body=json.dumps(body).encode()
-        self.send_response(status);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store");self.end_headers()
+        self.send_response(status);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store");self.send_header("Access-Control-Allow-Origin","*");
+        if status==503:self.send_header("Retry-After","5")
+        self.end_headers()
         try:self.wfile.write(body)
         except (BrokenPipeError,ConnectionResetError):pass
     def do_GET(self):
@@ -92,11 +104,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path.startswith("/hls/"):
             name=path.removeprefix("/hls/")
             if name=="index.m3u8" or (name.startswith("seg-") and name.endswith(".ts") and name[4:-3].isdigit()):
-                with LOCK:state["last"]=time.monotonic()
+                if name=="index.m3u8":
+                    start()
+                    deadline=time.monotonic()+30
+                    while not ready() and time.monotonic()<deadline:
+                        if state["phase"]=="failed":break
+                        time.sleep(.4)
+                        start()
+                else:
+                    with LOCK:state["last"]=time.monotonic()
                 if ready():
                     try:return self.data((OUT/name).read_bytes(),"application/vnd.apple.mpegurl" if name.endswith(".m3u8") else "video/mp2t")
                     except OSError:pass
-                return self.data({"error":"HLS not ready"},status=503)
+                return self.data({"error":"HLS not ready","phase":state["phase"],"detail":state["error"]},status=503)
         return self.data({"error":"not found"},status=404)
     def log_message(self,*args):pass
 def main():
