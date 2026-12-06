@@ -119,6 +119,7 @@ async function liveCatalog(){
 }
 async function liveAction(p){
  const data=await liveCatalog();
+ if(p.action==="liveall")return reply({items:data.items,total:data.items.length});
  if(p.action==="livecats")return reply({catalogs:data.cats,total:data.items.length});
  if(p.action==="livechannels"){
   const id=String(p.id||"all"),q=String(p.q||"").trim().slice(0,150).toLowerCase();
@@ -159,7 +160,7 @@ export async function handleRoku(req){
  }
  const user=token(p.token);if(!user)return reply({error:"Sessão expirada. Vincule novamente."},401);
  if(p.action==="session"||p.action==="logout")return reply({ok:true});
- if(["livecats","livechannels","liveplay"].includes(p.action))return await liveAction(p);
+ if(["liveall","livecats","livechannels","liveplay"].includes(p.action))return await liveAction(p);
  if(p.action==="history")return reply({items:history.get(user.sub)||[]});
  const a=await manifest(),cats=movies(a.m);
  if(p.action==="moviecats")return reply({catalogs:cats});
