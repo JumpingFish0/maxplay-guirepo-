@@ -152,4 +152,4 @@ export async function handleRoku(req){
  }catch(e){return reply({error:String(e.message||"Falha na API.").replace(/https?:\/\/\S+/g,"[URL]").slice(0,200)},502)}
 }
 
-if(process.env.MAXPLAY_ROKU_PREFERRED_ADDON){void manifest().catch(e=>console.warn("[Roku source] startup:",String(e?.message||"connection error").replace(/https?:\\/\\/\\S+/g,"[URL]")));}
+if(process.env.MAXPLAY_ROKU_PREFERRED_ADDON){void manifest().catch(e=>console.warn("[Roku source] startup:",String(e?.message||"connection error").replace(/https?:\/\/\S+/g,"[URL]")));}
