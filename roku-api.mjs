@@ -12,8 +12,8 @@ function mint(c){const body=Buffer.from(JSON.stringify({sub:c.sub,exp:Math.min(c
 function token(t){if(typeof t!=="string")return null;const [body,sig,extra]=t.split(".");if(extra!==undefined)return null;const c=verify("session",body,sig);return c&&typeof c.sub==="string"&&c.exp>now()?c:null}
 function https(v){try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password?u.href:""}catch{return ""}}
 function safeId(v){return typeof v==="string"&&/^[A-Za-z0-9_.:@+-]{1,300}$/.test(v)&&!v.includes("..")}
-async function getJson(url,metadata=false){
- let u=new URL(url),seen=new Set();const signal=AbortSignal.timeout(12000);
+async function getJson(url,metadata=false,timeout=12000){
+ let u=new URL(url),seen=new Set();const signal=AbortSignal.timeout(timeout);
  for(let i=0;i<5;i++){
   if(metadata&&(u.protocol!=="https:"||u.username||u.password||u.port||!["v3-cinemeta.strem.io","cinemeta-catalogs.strem.io"].includes(u.hostname)))throw Error("Redirecionamento de catálogo inválido.");
   if(seen.has(u.href))throw Error("Redirecionamento circular.");seen.add(u.href);
@@ -23,8 +23,47 @@ async function getJson(url,metadata=false){
   const text=await r.text();if(text.length>6000000)throw Error("Resposta excede o limite.");try{return JSON.parse(text)}catch{throw Error("Fonte não retornou JSON.")}
  }throw Error("Limite de redirecionamentos.");
 }
-let memo;
-async function manifest(){const url=https(process.env.MAXPLAY_ROKU_ADDON);if(!url)throw Error("Fonte Roku não configurada.");if(memo&&memo.url===url&&memo.exp>now())return memo;const m=await getJson(url);if(!m||!Array.isArray(m.resources))throw Error("Manifesto inválido.");const base=new URL(url);base.pathname=base.pathname.replace(/\/manifest\.json$/,"/");base.search="";base.hash="";memo={url,base,m,exp:now()+300};return memo}
+let memo, manifestTask;
+async function readManifest(url,timeout=12000){
+ if(!url)throw Error("Fonte Roku não configurada.");
+ const m=await getJson(url,false,timeout);
+ if(!m||!Array.isArray(m.resources))throw Error("Manifesto inválido.");
+ const base=new URL(url);base.pathname=base.pathname.replace(/\/manifest\.json$/,"/");base.search="";base.hash="";
+ return {url,base,m,exp:now()+300};
+}
+async function probePreferred(url){
+ const a=await readManifest(url,5000);
+ const types=Array.isArray(a.m.types)?a.m.types:[];
+ const stream=a.m.resources.some(r=>typeof r==="string"?r==="stream":r?.name==="stream"&&(!r.types||r.types.includes("movie")));
+ if(!types.includes("movie")||!stream)throw Error("Manifesto não declara filmes com reprodução.");
+ const cat=movieCategories(a.m,"addon").find(c=>!c.searchRequired);
+ const path=cat?"catalog/movie/"+encodeURIComponent(cat.id)+(cat.genre?"/genre="+encodeURIComponent(cat.genre):"")+".json":"catalog/movie/top.json";
+ const d=await getJson(new URL(path,cat?a.base:"https://v3-cinemeta.strem.io/"),!cat,5000);
+ const ids=(Array.isArray(d.metas)?d.metas:[]).map(x=>x?.id).filter(safeId).slice(0,3);
+ if(!ids.length)throw Error("Catálogo sem títulos de teste.");
+ const tests=await Promise.allSettled(ids.map(async id=>{
+  const d=await getJson(new URL("stream/movie/"+encodeURIComponent(id)+".json",a.base),false,5000);
+  return (Array.isArray(d.streams)?d.streams:[]).some(s=>s&&format(s));
+ }));
+ if(!tests.some(t=>t.status==="fulfilled"&&t.value))throw Error("Nenhuma fonte HLS/MP4 direta na amostra.");
+ return a;
+}
+async function manifest(){
+ const previous=https(process.env.MAXPLAY_ROKU_ADDON),preferred=https(process.env.MAXPLAY_ROKU_PREFERRED_ADDON);
+ if(memo&&memo.exp>now())return memo;
+ if(manifestTask)return manifestTask;
+ manifestTask=(async()=>{
+  if(preferred&&preferred!==previous){
+   try{const a=await probePreferred(preferred);console.info("[Roku source] preferred ready: manifest, movie catalog and compatible sample source");return memo=a;}
+   catch(e){console.warn("[Roku source] preferred rejected:",String(e?.message||"connection error").replace(/https?:\/\/\S+/g,"[URL]"),e?.cause?.code||"");}
+  }
+  const a=await readManifest(previous);
+  console.info("[Roku source] existing source manifest loaded");
+  return memo=a;
+ })();
+ try{return await manifestTask;}finally{manifestTask=null;}
+}
+
 const genrePt={"Action":"Ação","Adventure":"Aventura","Animation":"Animação","Comedy":"Comédia","Crime":"Crime","Documentary":"Documentários","Drama":"Drama","Family":"Família","Fantasy":"Fantasia","Horror":"Terror","Mystery":"Mistério","Romance":"Romance","Sci-Fi":"Ficção científica","Thriller":"Suspense","War":"Guerra","Western":"Faroeste","History":"História","Biography":"Biografia","Sport":"Esportes"};
 function movieCategories(m,source){
  const out=[];
@@ -112,3 +151,5 @@ export async function handleRoku(req){
  return reply({error:"Rota inválida."},400);
  }catch(e){return reply({error:String(e.message||"Falha na API.").replace(/https?:\/\/\S+/g,"[URL]").slice(0,200)},502)}
 }
+
+if(process.env.MAXPLAY_ROKU_PREFERRED_ADDON){void manifest().catch(e=>console.warn("[Roku source] startup:",String(e?.message||"connection error").replace(/https?:\\/\\/\\S+/g,"[URL]")));}
