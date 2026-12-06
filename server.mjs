@@ -157,6 +157,29 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+
+async function auditRokuXtream(){
+ try{
+  const {xtreamApi,xtreamPlaybackUrl,proxyXtream}=await import("./xtream.mjs");
+  const response=await xtreamApi({action:"get_live_streams"});
+  if(!Array.isArray(response.data)){console.info("[Roku Xtream audit]",JSON.stringify({catalog:"unavailable",status:response.status||502}));return;}
+  const rows=response.data;
+  const valid=rows.filter(x=>/^\d+$/.test(String(x?.stream_id??"")));
+  const groups={globo:0,record:0,sbt:0,band:0,premiere:0,sportv:0,espn:0,hbo:0,telecine:0};
+  for(const x of valid){const name=String(x.name||"").toLowerCase();for(const k of Object.keys(groups))if(name.includes(k))groups[k]++;}
+  console.info("[Roku Xtream audit]",JSON.stringify({catalog:"ok",total:rows.length,withId:valid.length,groups}));
+  const sample=valid.find(x=>/tv brasil|tv câmara|tv senado|tv cultura/i.test(String(x.name||"")))||valid[0];
+  if(!sample)return;
+  const ref=await xtreamPlaybackUrl("live",sample.stream_id,"m3u8");
+  if(!ref){console.info("[Roku Xtream audit] HLS no reference");return;}
+  const r=await proxyXtream(new URL(ref,"https://localhost"));
+  const reader=r.body?.getReader();let text="",length=0;
+  if(reader)try{while(length<65536){const {done,value}=await reader.read();if(done)break;length+=value.length;text+=Buffer.from(value).toString("utf8");if(text.length>10&&!text.trimStart().startsWith("#EXTM3U"))break;}}finally{await reader.cancel().catch(()=>{});}
+  console.info("[Roku Xtream audit]",JSON.stringify({sampleHttp:r.status,hls:r.ok&&text.trimStart().startsWith("#EXTM3U"),live:!text.includes("#EXT-X-ENDLIST"),mediaSegments:text.includes("#EXTINF:"),master:text.includes("#EXT-X-STREAM-INF")}));
+ }catch{console.info("[Roku Xtream audit] diagnostic failed");}
+}
+
 server.listen(PORT, HOST, () => {
+  void auditRokuXtream();
   console.log(`[GuiRepo TV Addon] Running at http://127.0.0.1:${PORT}/manifest.json (bind=${HOST})`);
 });
